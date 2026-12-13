@@ -1,8 +1,12 @@
 <p align="center"><img src="public/sprout.svg" width="72" alt=""></p>
 <h1 align="center">Xiangqi Sprout</h1>
-<p align="center">Read traditional game records, learn the river and the palaces, and spot a forced mate.</p>
+<p align="center">Learn Xiangqi (Chinese chess). Read classic game records, practice mating patterns and play the computer or a friend.</p>
 <p align="center">
-  <a href="https://xiangqi.yahaha.net/#lesson/x-board"><b>First lesson</b></a> ·
+  <a href="https://xiangqi.yahaha.net/"><strong>xiangqi.yahaha.net</strong></a> ·
+  English &amp; Simplified Chinese · No account required
+</p>
+<p align="center">
+  <a href="https://xiangqi.yahaha.net/#lesson/x-board">First lesson</a> ·
   <a href="https://xiangqi.yahaha.net/#train">Practice</a> ·
   <a href="https://xiangqi.yahaha.net/#book">Study games</a> ·
   <a href="https://xiangqi.yahaha.net/#play">Play</a> ·
@@ -17,9 +21,9 @@
 
 ## Find your next move
 
-- **Learn at your own pace.** Search the map or browse the list. Start anywhere, follow a chapter in order or skip ahead. Skipped lessons stay open. Replay a guided opening without hints to test your recall. Each example shows one possible line.
-- **Practice on the board.** Select a piece, then a legal destination. Ask for a hint twice to reveal the exact move. Shuffle drills or revisit earlier mistakes. Mate exercises check the possible defenses.
-- **Study a game.** Step through the moves, play automatically or scrub to a turning point. Guess the next move to hide the continuation. The exercise compares your move with the record. It also works with openings, imported records and your saved games.
+- **Learn at your own pace.** Pick any lesson on the course map, search the list or follow a chapter in order. You can skip a lesson and come back later.
+- **Practice on the board.** Select a piece, then a legal destination. Ask for a second hint to see the exact move. Shuffle drills or revisit past mistakes.
+- **Study a game.** Step through a game or let it play automatically. Pause at a turning point and try to predict the next move. Compare your choice with the recorded move, then play on.
 
 <details>
 <summary>See an interactive lesson in dark mode</summary>
@@ -28,27 +32,35 @@
 
 </details>
 
-The interface, lessons and annotations are available in **English and Simplified Chinese**. The first visit follows browser language and system appearance. Open the palette button to choose a language or switch between system, light and dark. These preferences, audio and default board orientation stay in this browser on this site. The five board styles and three piece sets follow your player profile.
+The interface, lessons and commentary are available in English and Simplified Chinese. The site follows your browser language and system theme on your first visit. Use the palette button to change either. Each browser remembers your language, theme, sound and board orientation for this site. Your player profile keeps your choice of five board styles and three piece sets.
 
-### Game library and imports
+## Game library
 
-The annotated games include [The Thirteen-Move Horse Sacrifice](https://zh.wikipedia.org/wiki/%E5%BC%83%E9%A9%AC%E5%8D%81%E4%B8%89%E7%9D%80) from *The Secret in the Orange* and the screen horses defense from [The Plum Blossom Manual](https://wk.100ke.info/wiki/%E6%A2%85%E8%8A%B1%E8%AD%9C). Sprout supplies the commentary. In Study, import a game from the standard starting position with up to 500 individual moves. The saved record keeps the main line only.
+The annotated games include [The Thirteen-Move Horse Sacrifice](https://zh.wikipedia.org/wiki/%E5%BC%83%E9%A9%AC%E5%8D%81%E4%B8%89%E7%9D%80) from *The Secret in the Orange* and the screen horses defense from [The Plum Blossom Manual](https://wk.100ke.info/wiki/%E6%A2%85%E8%8A%B1%E8%AD%9C). Sprout explains the key moves in each game.
+
+### Try Central Cannon vs. Screen Horses
+
+[Play the guided opening](https://xiangqi.yahaha.net/#lesson/x-center) or copy the [three-turn example in Chinese notation](docs/examples/central-cannon.txt). Open [Study](https://xiangqi.yahaha.net/#book), choose **Paste Chinese notation**, paste the moves and select **Add to my library**.
+
+Each side counts files from its own right.
+
+| Turn | Red | Black |
+| :---: | --- | --- |
+| 1 | Slide the cannon from file 2 to the center on file 5. | Advance the horse from file 8 to file 7. |
+| 2 | Advance the horse from file 2 to file 3. | Advance the horse from file 2 to file 3. |
+| 3 | Move the chariot from file 1 to file 2. | Move the chariot from file 9 to file 8. |
+
+Pause after Black’s second move. Both horses now guard the central soldier. This formation gives the Screen Horses defense its name.
+
+The importer accepts a complete Sprout text export or a main line in simplified or traditional Chinese from the initial position, up to 500 individual moves. Turn numbers, full-width and half-width digits, and legacy coordinate imports are supported. Remove headings, results, notes and variations from external records.
 
 ### Reading the board
 
 Following the [World Xiangqi Federation board diagrams](https://www.wxf-xiangqi.org/images/wxf-rules/2018_World_Xiangqi_Rules_Chinese_2018.pdf#page=6), each side counts nine files from its own right. With Red below, Black’s labels run from 1 to 9 left to right. Red’s run from nine to one in Chinese numerals. Flipping the board rotates the labels and preserves the notation.
 
-[Try the notation lesson](https://xiangqi.yahaha.net/#lesson/x-read). In the first turn below, Red’s cannon moves sideways from file two to file five. Black’s horse advances from file 8 to file 7. For a straight advance or retreat by a chariot, cannon, soldier or general, the last numeral gives the distance. Otherwise it identifies the destination file.
+[Try the notation lesson](https://xiangqi.yahaha.net/#lesson/x-read). For a straight advance or retreat by a chariot, cannon, soldier or general, the last numeral gives the distance. Otherwise it identifies the destination file.
 
 Pieces sharing a file use front and rear from the mover’s perspective. Advisors and elephants use the direction of travel. Three stacked soldiers use front, middle and rear. With four or five, or stacks on multiple files, number the stacked soldiers right to left by file, then front to rear. See the [Chinese notation reference](https://www.xqbase.com/protocol/cchess_move.htm).
-
-Paste a complete Sprout text export or a main line in traditional or simplified Chinese. Both digit widths and turn numbers work. Remove headings, results, notes and variations from external records. Legacy coordinate imports remain supported.
-
-```text
-1. 炮二平五　马8进7
-2. 马二进三　马2进3
-3. 车一平二　车9平8
-```
 
 ## Play and save
 
