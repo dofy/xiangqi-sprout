@@ -252,3 +252,39 @@ test('undo returns to a human turn, including while the engine is thinking and a
     }
   }
 })
+
+test('shared friend saves keep the custom start and player seat across updates in both readers', async (t) => {
+  const { validGame } = await import('../src/model.ts')
+  const { db, binding } = database()
+  t.after(() => db.close())
+  db.exec("INSERT INTO player_profiles VALUES('a','A',0)")
+  const empty: Change[] = []
+  const changes: Change[] = []
+  for (const [x, fen, moves] of [
+    [false, '7k/8/8/8/8/8/4K3/6R1 b - - 0 17', ['Kh7', 'Kf3']],
+    [true, '9/9/3k5/9/9/9/4R4/3A5/4K4/8r b - - 0 1', ['i1i2', 'e2e1']],
+  ] as const) {
+    const room: Match = { ...game(), x, room: true, roomPlayer: uid(), fen, moves: [] }
+    assert.ok(validGame(room))
+    assert.ok(validGame({ ...room, side: 'b' }))
+    assert.ok(!validGame({ ...room, record: true }))
+    assert.ok(!validGame({ ...room, fen: 'invalid' }))
+    assert.ok(!validGame({ ...room, moves: [moves[1]] }))
+    assert.ok(!validGame({ ...room, roomPlayer: undefined }))
+    empty.push({ kind: 'game', value: room })
+    const updated = { ...room, moves: [...moves], time: 8, winner: 'w' }
+    assert.ok(validGame(updated))
+    changes.push({ kind: 'game', value: updated })
+  }
+  const sql = binding as never
+  assert.equal(await push(sql, 'a', 0, empty), 2)
+  const page = await pull(sql, 'a', 0)
+  const one = applyPage(fresh('Player'), page.changes, page.rev)
+  assert.ok(one.data.games.every((g) => g.fen && g.room && g.moves.length === 0))
+  assert.equal(await push(sql, 'a', 2, changes), 4)
+  const next = await pull(sql, 'a', 2)
+  assert.deepEqual(next.changes, changes)
+  const two = applyPage(one, next.changes, next.rev)
+  assert.equal(two.data.games.length, 2)
+  assert.ok(two.data.games.every((g) => g.roomPlayer && g.fen && g.moves.length === 2))
+})

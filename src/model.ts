@@ -68,14 +68,16 @@ export function validProgress(k: string, p: Progress) {
       : p.ply === undefined)
   )
 }
-// A record's side is the first mover. In computer games it is the human seat.
+// A record's side is the first mover. In live games it is the player's seat.
 function validStart(g: Match) {
   if (g.fen === undefined) return true
-  if (g.room || typeof g.fen !== 'string' || g.fen.length > 128) return false
+  if (typeof g.fen !== 'string' || g.fen.length > 128) return false
+  if (g.room && !validPlayer(g.roomPlayer)) return false
   if (g.record && g.moves.length > 500) return false
   try {
     if (!g.x) {
       const start = chessPosition(g.fen)
+      if (g.room && start.isGameOver()) return false
       if (start.fen({ forceEnpassantSquare: true }) !== g.fen || (g.record && start.turn() !== g.side))
         return false
       for (const move of g.moves)
@@ -83,6 +85,7 @@ function validStart(g: Match) {
       return true
     }
     const start = new XGame(g.fen)
+    if (g.room && start.isGameOver()) return false
     if (start.fen() !== g.fen || (g.record && start.turn() !== g.side)) return false
     for (const move of g.moves) start.move(move)
     return true

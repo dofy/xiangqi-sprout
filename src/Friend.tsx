@@ -23,10 +23,12 @@ import { replay, startFen } from './course'
 import { Board, color } from './Board'
 import { edit, useStore } from './store'
 import { xiang } from './variant'
-import { XGame } from './xgame'
+import { XGame, moveNumber } from './xgame'
 import { GameExport } from './Match'
 import { Avatar } from './Settings'
-import type { RoomUpdate, SeatedPlayer } from './room'
+import { pendingRoom, roomCreated } from './roomDraft'
+import { roomVersion, type RoomUpdate, type SeatedPlayer } from './room'
+import { PlayFromHere } from './GameSetup'
 import './friend.css'
 
 function Presence({ player }: { player: SeatedPlayer }) {
@@ -145,12 +147,15 @@ export function Friend({ id, mode, showAccount }: Props) {
       ws.onopen = () => {
         if (!alive) return
         const { name, avatar, avatarColor, games } = latest.current.d
+        const draft = mode === 'room' ? pendingRoom(id) : undefined
         ws.send(
           JSON.stringify(
             watching
-              ? { v: 2 }
+              ? { v: roomVersion }
               : {
-                  v: 2,
+                  v: roomVersion,
+                  create: !!draft,
+                  setup: draft?.setup,
                   seat: Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join(
                     '',
                   ),
@@ -167,7 +172,13 @@ export function Friend({ id, mode, showAccount }: Props) {
         const r = JSON.parse(e.data) as RoomUpdate
         const { d } = latest.current
         const old = d.games.find((m) => m.id === id)
-        if (old && old.start !== r.start) {
+        const setup = pendingRoom(id)?.setup
+        if (setup && (r.fen !== setup.fen || r.side !== setup.side)) {
+          ws.close(4006)
+          return
+        }
+        roomCreated(id)
+        if (old && (old.start !== r.start || old.fen !== r.fen)) {
           say(expired)
           ws.close(4004)
           return
@@ -178,13 +189,14 @@ export function Friend({ id, mode, showAccount }: Props) {
         if (!r.side) return
         if (old && r.winner && !old.winner) sound(resultEffect(r.winner, r.side))
         else if (old && r.moves.length === old.moves.length + 1) {
-          const before = replay(startFen, r.moves.slice(0, -1))
+          const before = replay(r.fen ?? startFen, r.moves.slice(0, -1))
           sound(moveEffect(before, r.moves[old.moves.length], r.side))
         }
         if (old && r.moves.length === old.moves.length && r.winner === (old.winner ?? '')) return
         const match = {
           id,
           room: true,
+          ...(r.fen ? { fen: r.fen } : {}),
           roomPlayer,
           x: xiang,
           side: r.side,
@@ -204,6 +216,17 @@ export function Friend({ id, mode, showAccount }: Props) {
         if (e.code === 4003 || e.code === 1008)
           return say(() => tr('请刷新页面后重试。', 'Refresh to try again.'))
         if (e.code === 4004) return say(expired)
+        if (e.code === 4005)
+          return say(() =>
+            tr(
+              '这个局面无法创建房间，请回到棋谱重新选择。',
+              'This position cannot start a room. Go back and choose another move.',
+            ),
+          )
+        if (e.code === 4006)
+          return say(() =>
+            tr('请刷新页面后重新打开邀请链接。', 'Refresh this page and reopen the invite.'),
+          )
         say(() => tr('连接中断，正在重连…', 'Disconnected. Reconnecting…'))
         timer = window.setTimeout(connect, retry)
         retry = Math.min(retry * 2, 30000)
@@ -217,7 +240,13 @@ export function Friend({ id, mode, showAccount }: Props) {
     }
   }, [id, roomPlayer, mode, watching, accountRef, d.name, d.avatar, d.avatarColor, say])
   const moves = room?.moves || saved?.moves || []
-  const game = useMemo(() => replay(startFen, moves.slice(0, cursor ?? moves.length)), [moves, cursor])
+  const draft = pendingRoom(id)?.setup
+  const initial = room?.fen ?? saved?.fen ?? draft?.fen
+  const perspective = room ? room.side : (saved?.side ?? draft?.side)
+  const fen = initial ?? startFen
+  const blackFirst = fen.includes(' b ')
+  const fullmove = Number(fen.split(' ')[5]) || 1
+  const game = useMemo(() => replay(fen, moves.slice(0, cursor ?? moves.length)), [fen, moves, cursor])
   const live = cursor === null
   const myTurn = room?.side === game.turn()
   const ready = live && !info && room?.joined && room.control && myTurn && !room.winner
@@ -263,7 +292,7 @@ export function Friend({ id, mode, showAccount }: Props) {
             key={moves.length + ':' + cursor + ':' + room?.control}
             game={game}
             {...d}
-            flipped={(room?.side === 'b') !== flip}
+            flipped={(perspective === 'b') !== flip}
             disabled={!ready}
             onMove={(move) => {
               if (ready) send({ move, ply: moves.length })
@@ -314,6 +343,15 @@ export function Friend({ id, mode, showAccount }: Props) {
               </small>
             )}
           </div>
+          {initial && (
+            <small>
+              {tr('局面续弈 · 第 ', 'From position · Move ')}
+              {fullmove}
+              {tr(' 回合 · ', ' · ')}
+              {color(blackFirst ? 'b' : 'w')}
+              {tr('方先走', ' first')}
+            </small>
+          )}
           {room && <Roster room={room} />}
           <b role="status" className="room-status">
             {status}
@@ -428,7 +466,7 @@ export function Friend({ id, mode, showAccount }: Props) {
                 <div className="history scroll">
                   {line.map((m, i) => (
                     <button key={i} onClick={() => seek(i + 1 === moves.length ? null : i + 1)}>
-                      {xiang && i % 2 === 0 ? i / 2 + 1 + '. ' : ''}
+                      {moveNumber(i, blackFirst, fullmove)}
                       {m}
                     </button>
                   ))}
@@ -453,6 +491,7 @@ export function Friend({ id, mode, showAccount }: Props) {
               </div>
             </>
           )}
+          {room && !spectator && (!live || room.winner) && <PlayFromHere game={game} friendOnly />}
           {room?.joined && room.control && !room.winner && (
             <ConfirmButton
               disabled={!live || !!info}

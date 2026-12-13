@@ -31,7 +31,7 @@ import { chapters, replay, startFen } from './course'
 import { XGame, moveNumber } from './xgame'
 import { Board, color } from './Board'
 import { uid } from './model'
-import { PlayFromHere } from './ComputerSetup'
+import { PlayFromHere } from './GameSetup'
 import { stamp } from './Match'
 
 const slug = (id: string) => (xiang ? 'xb-' : 'cb-') + id.replaceAll('-', '')
@@ -61,8 +61,8 @@ export function Book({ id }: { id?: string }) {
         stamp(m.start),
       intro: m.fen
         ? tr(
-            '逐手复盘，或选一个局面与电脑续弈。',
-            'Review the moves or play the computer from any position.',
+            '逐手复盘，或选一个局面与电脑、好友续弈。',
+            'Review the moves or play the computer or a friend from any position.',
           )
         : tr(
             '选一个转折点，试着从当时的局面猜出下一手。',
@@ -137,8 +137,8 @@ export function Book({ id }: { id?: string }) {
         <h1>{tr('棋谱研习', 'Game library')}</h1>
         <p>
           {tr(
-            '在关键局面停下来，猜下一手，或选一方与电脑续弈。',
-            'Pause at any move to guess what comes next or play either side against the computer.',
+            '停在关键局面，猜下一手，或与电脑、好友继续下。',
+            'Pause at any move to guess what comes next or play on against the computer or a friend.',
           )}{' '}
           <a className="link" href={xiang ? '#lesson/x-read' : '#lesson/notation'}>
             {tr('先学读谱 →', 'Learn notation →')}
@@ -447,8 +447,8 @@ function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () =
           </h2>
           <p>
             {tr(
-              '可以直接挑战电脑，也可以先替双方试走几步。另存变化会保留原谱。',
-              'Play the computer now, or try moves for both sides first. Save a separate line to keep your moves.',
+              '可以直接邀请好友或挑战电脑，也可以先替双方试走几步。原谱会保留。',
+              'Invite a friend, play the computer or try moves for both sides. Your original record stays intact.',
             )}
           </p>
           <NotationPicker />

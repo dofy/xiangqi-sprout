@@ -1,4 +1,4 @@
-import { ComputerSetup, PlayFromHere, levels } from './ComputerSetup'
+import { GameSetup, PlayFromHere, levels } from './GameSetup'
 import { firstSide, undoTarget } from './computer'
 import { moveEffect } from './effects'
 import { sound } from './audio'
@@ -26,7 +26,8 @@ import { ScoreExport } from './ScoreControls'
 import { startFen as DEFAULT_POSITION } from './course'
 import { Board, Toolbar, color } from './Board'
 import { download, edit, useStore } from './store'
-import { uid, type Match } from './model'
+import { createRoom } from './roomDraft'
+import type { Match } from './model'
 import { replay } from './course'
 import { Sticker } from './Art'
 export const stamp = (t: number) =>
@@ -172,7 +173,7 @@ export function Matches() {
     <main className="wrap">
       <div className="row spread">
         <h1>{tr('对战大厅', 'Play')}</h1>
-        <button className="secondary" onClick={() => (location.hash = 'room/' + uid())}>
+        <button className="secondary" onClick={() => createRoom()}>
           <Users />
           {tr('好友对战', 'Play a friend')}
         </button>
@@ -189,7 +190,7 @@ export function Matches() {
               </p>
             </div>
           </div>
-          <ComputerSetup />
+          <GameSetup />
           <small>
             {tr(
               '每步自动保存，新棋局不会覆盖旧棋局。启蒙对手偶尔会随机落子。',
@@ -209,7 +210,7 @@ export function Matches() {
           )}
           {games.map(({ m, result }) => (
             <a key={m.id} className="item" href={(m.room ? '#room/' : '#play/') + m.id}>
-              <Bot />
+              {m.room ? <Users /> : <Bot />}
               <div>
                 <b>
                   {m.room ? tr('好友', 'Friend') : levels()[m.level]} {tr('· 执', ' · ')}

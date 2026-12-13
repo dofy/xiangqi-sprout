@@ -1,12 +1,22 @@
 import { Chess } from 'chess.js'
+import { chessPosition } from '../src/chessPosition.ts'
 import { XGame } from '../src/xgame.ts'
 import { xiang } from '../src/variant.ts'
 import { validAvatar } from '../src/model.ts'
-import type { Portrait, RoomUpdate, SeatedPlayer } from '../src/room.ts'
+import {
+  roomVersion,
+  type Portrait,
+  type RoomSetup,
+  type RoomUpdate,
+  type SeatedPlayer,
+} from '../src/room.ts'
 
 // The original seat proofs and move log remain valid for rooms created before v2.
 export type Room = {
+  // Seats, owners and socket attachments stay in join order even for a black host.
   seats: string[]
+  host?: 'w' | 'b'
+  fen?: string
   moves: string[]
   winner: string
   start: number
@@ -42,6 +52,27 @@ function portrait(p: Portrait | undefined, member: boolean) {
   return { name: p.name.trim(), avatar: p.avatar, avatarColor: p.avatarColor ?? 0, member }
 }
 
+function sideFor(room: Room, seat: number) {
+  return seat === (room.host === 'b' ? 1 : 0) ? 'w' : 'b'
+}
+
+function validSetup(setup: RoomSetup) {
+  if (
+    !setup ||
+    (setup.side !== 'b' && setup.side !== 'w') ||
+    typeof setup.fen !== 'string' ||
+    setup.fen.length > 128
+  )
+    return false
+  try {
+    const board = xiang ? new XGame(setup.fen) : chessPosition(setup.fen)
+    const fen = board instanceof XGame ? board.fen() : board.fen({ forceEnpassantSquare: true })
+    return fen === setup.fen && !board.isGameOver()
+  } catch {
+    return false
+  }
+}
+
 // The game cache can be discarded on hibernation. Roles live in socket attachments.
 export class Table {
   private storage: Storage
@@ -69,16 +100,19 @@ export class Table {
         offlineAt: online ? undefined : (room.offlineAt?.[seat] ?? undefined),
       }
     })
+    // The public roster is always White/Red, Black, including an open first seat.
+    const roster = room.host === 'b' ? [players[1] ?? null, players[0]] : players
     const spectators = peers.filter((p) => p.seat === -1).length
     for (const { ws, seat, control } of peers) {
       const update: RoomUpdate = {
-        side: seat === -1 ? null : seat === 0 ? 'w' : 'b',
+        side: seat === -1 ? null : sideFor(room, seat),
+        fen: room.fen,
         control: seat >= 0 && control !== false,
         start: room.start,
         moves: room.moves,
         winner: room.winner,
         joined: players.length === 2,
-        players,
+        players: roster,
         spectators,
         watchId: this.storage.watchId,
       }
@@ -92,6 +126,8 @@ export class Table {
     { member, watch }: Pending,
     cmd: {
       v?: number
+      create?: boolean
+      setup?: RoomSetup
       seat?: string
       account?: string
       profile?: Portrait
@@ -99,12 +135,31 @@ export class Table {
       start?: number
     },
   ) {
-    const legacy = cmd.v !== 2
+    const legacy = cmd.v !== 2 && cmd.v !== roomVersion
     if (!legacy && cmd.account !== member?.ref) return ws.close(4001, 'session changed')
     let r = this.storage.read()
-    if ((!r && (watch || cmd.resume)) || (cmd.start !== undefined && cmd.start !== r?.start))
+    if (
+      (!r && (watch || cmd.resume || (cmd.v === roomVersion && cmd.create !== true))) ||
+      (cmd.start !== undefined && cmd.start !== r?.start)
+    )
       return ws.close(4004, 'expired')
-    r ??= { seats: [], moves: [], winner: '', start: Date.now() }
+    // Older apps already handle 4003 by prompting for a refresh instead of retrying.
+    if (r?.fen && cmd.v !== roomVersion) return ws.close(4003, 'update required')
+    if (cmd.setup !== undefined) {
+      if (cmd.v !== roomVersion || cmd.create !== true || watch || cmd.resume || !validSetup(cmd.setup))
+        return ws.close(4005, 'invalid position')
+      // A lost opening response can be retried, but an invite can never reset a room.
+      if (r && (r.seats[0] !== cmd.seat || r.fen !== cmd.setup.fen || r.host !== cmd.setup.side))
+        return ws.close(4005, 'room already exists')
+    }
+    if (!r) {
+      r = { seats: [], moves: [], winner: '', start: Date.now() }
+      if (cmd.setup) {
+        r.fen = cmd.setup.fen
+        r.host = cmd.setup.side
+      }
+      this.game = undefined
+    }
     let seat = -1
     let renew = false
     if (!watch) {
@@ -172,22 +227,18 @@ export class Table {
       return
     }
     if (r.seats.length < 2) return
-    if (cmd.resign === true) r.winner = seat ? 'w' : 'b'
+    const side = sideFor(r, seat)
+    if (cmd.resign === true) r.winner = side === 'w' ? 'b' : 'w'
     else {
-      if (
-        r.moves.length % 2 !== seat ||
-        cmd.ply !== r.moves.length ||
-        typeof cmd.move !== 'string' ||
-        cmd.move.length > 12
-      )
-        return
+      if (cmd.ply !== r.moves.length || typeof cmd.move !== 'string' || cmd.move.length > 12) return
       try {
         if (!this.game || this.game.history().length !== r.moves.length) {
-          const g = xiang ? new XGame() : new Chess()
+          const g = xiang ? new XGame(r.fen) : new Chess(r.fen)
           for (const s of r.moves) g.move(s)
           this.game = g
         }
         const board = this.game
+        if (board.turn() !== side) return
         if (!board.moves({ verbose: true }).some((m) => typeof m !== 'string' && m.san === cmd.move))
           return
         board.move(cmd.move)
