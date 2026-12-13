@@ -73,6 +73,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   }
   const [name, setName] = useState('')
   const [emoji, choose] = useState(0)
+  const chosen = slots.find((s) => s.id === selected && !s.key?.startsWith('@'))
   const [secret, input] = useState('')
   const [busy, wait] = useState(false)
   const [error, alert] = useState('')
@@ -139,8 +140,11 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               <>
                 <b>{account.name} · 已登录</b>
                 <small>
-                  两个棋站共用已绑定的档案。打开档案会在本设备保存本地副本。账号退出后，凭同步码保存的档案仍可使用。
+                  两个棋站共用已绑定的档案。打开档案会在本设备保存本地副本。退出本站后，凭同步码保存的档案仍可使用。公用设备还需退出账号中心。
                 </small>
+                <a className="link" href="https://auth.yahaha.net/" target="_blank" rel="noreferrer">
+                  打开 Yahaha 账号中心 <ChevronRight />
+                </a>
                 {account.links?.map((a) => (
                   <div key={a.id} className="row spread">
                     <button
@@ -173,27 +177,54 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     </button>
                   </div>
                 ))}
-                <b>绑定一份云存档</b>
-                <small>登录不会自动绑定。先在本机开通云存档或输入同步码恢复。</small>
+                <b>绑定棋手档案</b>
+                <small>选择要绑定的档案。本机档案需先开通云同步，再输入该档案的同步码确认。</small>
                 <select
                   aria-label="待绑定档案"
                   value={selected}
                   onChange={(e) => {
                     pick(e.target.value)
                     input('')
+                    show(false)
+                    alert('')
                   }}
                 >
                   <option value="">选择要绑定的棋手</option>
                   {slots
-                    .filter((s) => s.key && !s.key.startsWith('@'))
+                    .filter((s) => !s.key?.startsWith('@'))
                     .map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.data.name}
+                        {s.data.name} · {s.key ? '云存档' : '仅本机'}
                       </option>
                     ))}
                 </select>
-                {selected && (
+                {chosen && !chosen.key && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void task(async () => {
+                        await connect(chosen.id)
+                        show(true)
+                      })
+                    }
+                  >
+                    为「{chosen.data.name}」开通云存档
+                  </button>
+                )}
+                {chosen?.key && (
                   <>
+                    {shown && (
+                      <>
+                        <small>请保存同步码，持码者可访问这份档案。开通云存档后仍需确认绑定。</small>
+                        <code>{chosen.key.match(/.{4}/g)?.join('-')}</code>
+                      </>
+                    )}
+                    {!shown && (
+                      <button className="link" onClick={() => show(true)}>
+                        查看所选档案的同步码
+                      </button>
+                    )}
                     <input
                       placeholder="重新输入所选棋手的同步码"
                       type="password"
@@ -207,9 +238,12 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       onClick={() =>
                         void task(async () => {
                           const code = secret.toLowerCase().replace(/[\s-]/g, '')
-                          if (code !== slots.find((s) => s.id === selected)?.key)
-                            throw Error('同步码与所选棋手不匹配')
-                          await action('bind', { Authorization: 'Bearer ' + code })
+                          if (code !== chosen.key) throw Error('同步码与所选棋手不匹配')
+                          await action('bind', {
+                            Authorization: 'Bearer ' + code,
+                            'X-Player': chosen.data.player,
+                          })
+                          show(false)
                           pick('')
                           input('')
                           alert('已绑定')
@@ -239,10 +273,12 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
             ) : (
               <>
                 <p>两站共用一个 Yahaha 账号。登录后可以逐个关联棋手，游客和同步码仍可独立使用。</p>
-                {location.hash === '#auth-unavailable' && <small>账号中心暂未就绪，请稍后再试。</small>}
+                {location.hash === '#auth-unavailable' && (
+                  <small>暂时无法连接账号中心，请稍后再试。</small>
+                )}
                 {location.hash === '#auth-failed' && <small>登录已取消或验证未通过，请重试。</small>}
                 <a href="/auth/login" className="primary">
-                  使用 Yahaha 登录
+                  使用 Yahaha 登录或注册
                 </a>
               </>
             )}

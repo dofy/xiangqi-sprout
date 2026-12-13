@@ -163,8 +163,8 @@ export async function recover(text: string) {
     queue(id)
   }
 }
-export async function connect() {
-  const p = find(state.active)!
+export async function connect(id = state.active) {
+  const p = find(id)!
   if (p.key || busy.has(p.id)) return
   const r = await api('POST', undefined, p.data)
   if (!r.key || !r.rev) throw Error('云端服务未启用')
