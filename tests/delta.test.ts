@@ -158,7 +158,7 @@ test('shared saves preserve a black-to-move Xiangqi endgame, even with no record
   assert.ok(validGame(record))
   for (const overrides of [
     { x: false },
-    { record: false },
+    { record: false, room: true },
     { room: true },
     { moves: ['a1a2'] },
     { fen: 'invalid' },
@@ -192,7 +192,7 @@ test('both readers sync Chess FEN, black-first lines and separate unfinished pos
     { moves: ['--'] },
     { x: true },
     { room: true },
-    { record: false },
+    { record: false, room: true },
   ]) {
     assert.equal(validGame({ ...line, ...bad } as Match), false)
   }
@@ -202,4 +202,53 @@ test('both readers sync Chess FEN, black-first lines and separate unfinished pos
   const page = await pull(binding as never, 'a', 0)
   assert.deepEqual(page.changes, changes)
   assert.equal(applyPage(fresh('Player'), page.changes, page.rev).data.games.length, 2)
+})
+
+test('computer branches keep the position separate from the human seat in both shared readers', async (t) => {
+  const { validGame } = await import('../src/model.ts')
+  const { computerGame } = await import('../src/computer.ts')
+  const { db, binding } = database()
+  t.after(() => db.close())
+  db.exec("INSERT INTO player_profiles VALUES('a','Player',0)")
+  const changes: Change[] = []
+  for (const [x, fen, moves] of [
+    [false, '7k/8/8/8/8/8/4K3/6R1 b - - 0 17', ['Kh7', 'Kf3']],
+    [true, '9/9/3k5/9/9/9/4R4/3A5/4K4/8r b - - 0 1', ['i1i2', 'e2e1']],
+  ] as const) {
+    const source: Match = { ...game(), x, record: true, side: 'b', moves: [...moves], fen }
+    changes.push({ kind: 'game', value: source })
+    for (const side of ['w', 'b'] as const) {
+      const branch = { ...computerGame(side, 3, fen), x }
+      assert.notEqual(branch.id, source.id)
+      assert.equal(branch.side, side)
+      assert.equal(branch.level, 3)
+      assert.deepEqual(branch.moves, [])
+      assert.ok(validGame(branch))
+      assert.ok(!validGame({ ...branch, room: true }))
+      assert.ok(!validGame({ ...branch, fen: 'bad' }))
+      assert.ok(!validGame({ ...branch, moves: [moves[1]] }))
+      branch.moves.push(moves[0])
+      assert.ok(validGame(branch))
+      changes.push({ kind: 'game', value: branch })
+      assert.deepEqual(source.moves, moves)
+    }
+  }
+  assert.equal(await push(binding as never, 'a', 0, changes), changes.length)
+  const page = await pull(binding as never, 'a', 0)
+  assert.deepEqual(page.changes, changes)
+  assert.equal(applyPage(fresh('Player'), page.changes, page.rev).data.games.length, changes.length)
+})
+
+test('undo returns to a human turn, including while the engine is thinking and after a black opener', async () => {
+  const { computerGame, undoTarget } = await import('../src/computer.ts')
+  const { xiang } = await import('../src/variant.ts')
+  const black = xiang ? '9/9/3k5/9/9/9/4R4/3A5/4K4/8r b - - 0 1' : '7k/8/8/8/8/8/4K3/6R1 b - - 0 17'
+  for (const fen of [undefined, black]) {
+    for (const side of ['w', 'b'] as const) {
+      const m = computerGame(side, 0, fen)
+      const humanOpens = side === (fen ? 'b' : 'w')
+      const targets = [0, 1, 2, 3, 4].map((n) => undoTarget({ ...m, moves: Array(n).fill('move') }))
+      assert.deepEqual(targets, humanOpens ? [undefined, 0, 0, 2, 2] : [undefined, undefined, 1, 1, 3])
+    }
+  }
 })

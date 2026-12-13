@@ -88,6 +88,43 @@
 .score .notation-picker > b {
   font-size: 14px;
 }
+.play-here {
+  width: 100%;
+}
+.coach > .play-here {
+  margin-top: 18px;
+}
+.turn-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  color: var(--button-ink);
+  background: var(--button-face);
+}
+.turn-preview b {
+  text-wrap: balance;
+}
+.turn-preview svg {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+.turn-preview small {
+  display: block;
+  margin-top: 4px;
+  color: inherit;
+}
+.modal .game-levels {
+  flex-wrap: wrap;
+}
+.modal .game-levels button {
+  min-width: 44px;
+}
+html:lang(en) .modal .game-levels button {
+  min-width: 72px;
+}
 @media (max-width: 540px) {
   .record-options > div,
   .library-actions .notation-picker {

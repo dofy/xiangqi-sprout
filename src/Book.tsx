@@ -31,6 +31,7 @@ import { chapters, replay, startFen } from './course'
 import { XGame, moveNumber } from './xgame'
 import { Board, color } from './Board'
 import { uid } from './model'
+import { PlayFromHere } from './ComputerSetup'
 import { stamp } from './Match'
 
 const slug = (id: string) => (xiang ? 'xb-' : 'cb-') + id.replaceAll('-', '')
@@ -60,8 +61,8 @@ export function Book({ id }: { id?: string }) {
         stamp(m.start),
       intro: m.fen
         ? tr(
-            '从导入局面开始，逐手复盘或另存试走变化。',
-            'Replay from the imported position or save your own continuation.',
+            '逐手复盘，或选一个局面与电脑续弈。',
+            'Review the moves or play the computer from any position.',
           )
         : tr(
             '选一个转折点，试着从当时的局面猜出下一手。',
@@ -136,8 +137,8 @@ export function Book({ id }: { id?: string }) {
         <h1>{tr('棋谱研习', 'Game library')}</h1>
         <p>
           {tr(
-            '先看几步，停在关键局面，猜猜接下来会怎么走。',
-            'Replay a few moves, pause at a turning point and predict the next move.',
+            '在关键局面停下来，猜下一手，或选一方与电脑续弈。',
+            'Pause at any move to guess what comes next or play either side against the computer.',
           )}{' '}
           <a className="link" href={xiang ? '#lesson/x-read' : '#lesson/notation'}>
             {tr('先学读谱 →', 'Learn notation →')}
@@ -355,6 +356,7 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
             ))}
           </div>
           <div className="score-actions">
+            <PlayFromHere game={game} pause={() => setAuto(false)} />
             <button className="secondary" onClick={() => explore(game.fen())}>
               <Swords />
               {tr('从此处试走', 'Explore here')}
@@ -445,8 +447,8 @@ function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () =
           </h2>
           <p>
             {tr(
-              '轮流替红黑双方走棋。另存变化会创建一份新棋谱，原局面保持不变。',
-              'Play both sides. Save a separate line to keep your moves and preserve the original position.',
+              '可以直接挑战电脑，也可以先替双方试走几步。另存变化会保留原谱。',
+              'Play the computer now, or try moves for both sides first. Save a separate line to keep your moves.',
             )}
           </p>
           <NotationPicker />
@@ -474,7 +476,8 @@ function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () =
             ))}
           </div>
           <div className="score-actions">
-            <button className="primary" disabled={!moves.length} onClick={() => save({ fen, moves })}>
+            <PlayFromHere game={game} />
+            <button className="secondary" disabled={!moves.length} onClick={() => save({ fen, moves })}>
               <Save />
               {tr('另存变化', 'Save line')}
             </button>

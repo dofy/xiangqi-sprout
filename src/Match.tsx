@@ -1,3 +1,5 @@
+import { ComputerSetup, PlayFromHere, levels } from './ComputerSetup'
+import { firstSide, undoTarget } from './computer'
 import { moveEffect } from './effects'
 import { sound } from './audio'
 import { ConfirmButton } from './ui/Actions'
@@ -15,11 +17,10 @@ import {
   ChevronRight,
   History,
   Play,
-  Swords,
   Users,
 } from 'lucide-react'
 import { xiang } from './variant.ts'
-import { XGame } from './xgame'
+import { XGame, moveNumber } from './xgame'
 import { currentNotation } from './notation'
 import { ScoreExport } from './ScoreControls'
 import { startFen as DEFAULT_POSITION } from './course'
@@ -28,13 +29,6 @@ import { download, edit, useStore } from './store'
 import { uid, type Match } from './model'
 import { replay } from './course'
 import { Sticker } from './Art'
-const levels = () => [
-  tr('启蒙', 'Starter'),
-  tr('简单', 'Easy'),
-  tr('进阶', 'Medium'),
-  tr('困难', 'Hard'),
-  tr('大师', 'Master'),
-]
 export const stamp = (t: number) =>
   new Date(t).toLocaleString(tr('zh-CN', 'en-US'), {
     month: 'short',
@@ -92,7 +86,7 @@ export function GameExport({
   )
 }
 function exportPGN(m: Match, name: string) {
-  const g = replay(DEFAULT_POSITION, m.moves)
+  const g = replay(m.fen ?? DEFAULT_POSITION, m.moves)
   if (g instanceof XGame) return
   const white = m.side === 'w'
   const res = m.winner
@@ -166,32 +160,14 @@ function engine(fen: string, level: number, onMove: (uci: string) => void, error
 }
 export function Matches() {
   const { profile } = useStore()
-  const [side, pick] = useState('w')
-  const [level, set] = useState(0)
   const games = useMemo(
     () =>
       profile.data.games
         .filter((g) => !!g.x === xiang && !g.record)
         .sort((a, b) => b.time - a.time)
-        .map((m) => ({ m, result: verdict(replay(DEFAULT_POSITION, m.moves), m) })),
+        .map((m) => ({ m, result: verdict(replay(m.fen ?? DEFAULT_POSITION, m.moves), m) })),
     [profile.data.games],
   )
-  function start() {
-    const id = uid(),
-      start = Date.now()
-    const m: Match = {
-      id,
-      x: xiang,
-      side: side === '?' ? (Math.random() > 0.5 ? 'w' : 'b') : side === 'w' ? 'w' : 'b',
-      level,
-      start,
-      time: start,
-      moves: [],
-      resigned: false,
-    }
-    edit({ games: [m, ...profile.data.games] })
-    location.hash = 'play/' + id
-  }
   return (
     <main className="wrap">
       <div className="row spread">
@@ -213,34 +189,7 @@ export function Matches() {
               </p>
             </div>
           </div>
-          <b>{tr('选择执子', 'Choose a side')}</b>
-          <div className="row choices">
-            {[
-              xiang ? tr('执红', 'Red') : tr('执白', 'White'),
-              tr('执黑', 'Black'),
-              tr('随机', 'Random'),
-            ].map((v, i) => (
-              <button
-                key={v}
-                className={side === 'wb?'[i] ? 'selected' : ''}
-                onClick={() => pick('wb?'[i])}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          <b>{tr('对手难度', 'Difficulty')}</b>
-          <div className="row choices">
-            {levels().map((l, i) => (
-              <button className={level === i ? 'selected' : ''} key={i} onClick={() => set(i)}>
-                {l}
-              </button>
-            ))}
-          </div>
-          <button className="primary" onClick={start}>
-            <Swords />
-            {tr('开始对战', 'Start game')}
-          </button>
+          <ComputerSetup />
           <small>
             {tr(
               '每步自动保存，新棋局不会覆盖旧棋局。启蒙对手偶尔会随机落子。',
@@ -267,6 +216,7 @@ export function Matches() {
                   {color(m.side)} · {m.moves.length} {tr('手', m.moves.length === 1 ? 'move' : 'moves')}
                 </b>
                 <small>
+                  {m.fen && tr('局面续弈 · ', 'From position · ')}
                   {stamp(m.time)}　{result || tr('进行中', 'In progress')}
                 </small>
               </div>
@@ -290,14 +240,17 @@ export function Game({ m }: { m: Match }) {
   const [tip, hint] = useState<string[]>([])
   const [asking, ask] = useState(false)
   const [failure, fail] = useState(false)
+  const fen = m.fen ?? DEFAULT_POSITION
+  const blackFirst = firstSide(fen) === 'b'
+  const fullmove = Number(fen.split(' ')[5]) || 1
   const index = at === null ? m.moves.length : Math.min(at, m.moves.length)
-  const game = useMemo(() => replay(DEFAULT_POSITION, m.moves.slice(0, index)), [m.moves, index])
+  const game = useMemo(() => replay(fen, m.moves.slice(0, index)), [fen, m.moves, index])
   const result = verdict(game, m)
   const format = currentNotation()
   const labels = useMemo(() => {
-    const full = replay(DEFAULT_POSITION, m.moves)
+    const full = replay(fen, m.moves)
     return full instanceof XGame ? full.labels(format) : m.moves
-  }, [m.moves, format])
+  }, [fen, m.moves, format])
   const live = at === null
   const ai = game.turn() !== m.side
   const ready = !ai && !result && live
@@ -315,7 +268,7 @@ export function Game({ m }: { m: Match }) {
   }
   function play(san: string) {
     const moves = [...m.moves, san]
-    sound(moveEffect(game, san, m.side, replay(DEFAULT_POSITION, moves)))
+    sound(moveEffect(game, san, m.side, replay(fen, moves)))
     save(moves)
   }
   const key = m.moves.join(' ')
@@ -352,7 +305,7 @@ export function Game({ m }: { m: Match }) {
       stop()
       clearTimeout(timer)
     }
-  }, [key, live, result, ai, asking, failure])
+  }, [fen, key, live, result, ai, asking, failure, m.level])
   function review(to: number) {
     if (to !== index) sound(to < index ? 'undo' : 'move')
     seek(to >= m.moves.length ? null : Math.max(0, to))
@@ -360,10 +313,8 @@ export function Game({ m }: { m: Match }) {
     hint([])
     message()
   }
-  const undo =
-    live && !result && m.moves.length > (m.side === 'b' ? 1 : 0)
-      ? () => save(m.moves.slice(0, ai ? -1 : -2))
-      : undefined
+  const target = undoTarget(m)
+  const undo = live && !result && target !== undefined ? () => save(m.moves.slice(0, target)) : undefined
   return (
     <main className="wrap">
       <div className="crumb">
@@ -371,7 +322,7 @@ export function Game({ m }: { m: Match }) {
           <ArrowLeft />
           {tr('我的棋局', 'My games')}
         </a>
-        {m.moves.length > 0 && (
+        {(m.moves.length > 0 || m.fen) && (
           <a className="push" href={'#book/' + m.id}>
             {tr('打谱猜招', 'Study game')}
           </a>
@@ -463,7 +414,7 @@ export function Game({ m }: { m: Match }) {
                 className={i === index - 1 ? 'selected' : ''}
                 onClick={() => review(i + 1)}
               >
-                {i % 2 === 0 ? i / 2 + 1 + '. ' : ''}
+                {moveNumber(i, blackFirst, fullmove)}
                 {s}
               </button>
             ))}
@@ -494,6 +445,7 @@ export function Game({ m }: { m: Match }) {
               <ChevronsRight />
             </button>
           </div>
+          {(!live || result) && <PlayFromHere game={game} />}
           <div className="row navfoot">
             <GameExport position={game.fen()} className="secondary" m={m} name={d.name} />
             {!live ? (

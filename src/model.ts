@@ -68,25 +68,22 @@ export function validProgress(k: string, p: Progress) {
       : p.ply === undefined)
   )
 }
-// Only imported records can override the initial position.
+// A record's side is the first mover. In computer games it is the human seat.
 function validStart(g: Match) {
   if (g.fen === undefined) return true
-  if (g.record !== true || typeof g.fen !== 'string' || g.fen.length > 128) return false
+  if (g.room || typeof g.fen !== 'string' || g.fen.length > 128) return false
+  if (g.record && g.moves.length > 500) return false
   try {
     if (!g.x) {
       const start = chessPosition(g.fen)
-      if (
-        start.fen({ forceEnpassantSquare: true }) !== g.fen ||
-        start.turn() !== g.side ||
-        g.moves.length > 500
-      )
+      if (start.fen({ forceEnpassantSquare: true }) !== g.fen || (g.record && start.turn() !== g.side))
         return false
       for (const move of g.moves)
         if (move === '--' || start.move(move, { strict: true }).san !== move) return false
       return true
     }
     const start = new XGame(g.fen)
-    if (start.fen() !== g.fen || start.turn() !== g.side || g.moves.length > 500) return false
+    if (start.fen() !== g.fen || (g.record && start.turn() !== g.side)) return false
     for (const move of g.moves) start.move(move)
     return true
   } catch {
