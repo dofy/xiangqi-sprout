@@ -161,7 +161,14 @@ export class XGame {
     return this.pos.halfmoves >= 100
   }
   isDraw() {
-    return this.isThreefoldRepetition() || this.pos.isInsufficientMaterial() || this.isDrawByFiftyMoves()
+    // A pair of cannons can screen each other even without advisors or pawns.
+    // elephantops 0.1.1 treats that position as insufficient material.
+    const board = this.pos.board
+    const insufficient =
+      this.pos.isInsufficientMaterial() &&
+      !board.pieces('red', 'cannon').moreThanOne() &&
+      !board.pieces('black', 'cannon').moreThanOne()
+    return this.isThreefoldRepetition() || insufficient || this.isDrawByFiftyMoves()
   }
   isGameOver() {
     return this.isCheckmate() || this.isStalemate() || this.isDraw()

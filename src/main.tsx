@@ -89,7 +89,7 @@ function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
   const active = tab === 'room' ? 'play' : ['chapter', 'lesson'].includes(tab) ? 'home' : tab
-  const l = lessons.find((l) => l.id === param)
+  const l = lessons.find((l) => l.id === param || (l.legacyId && l.legacyId === param))
   const game = d.games.find((g) => !!g.x === xiang && !g.room && !g.record && g.id === param)
   return (
     <>

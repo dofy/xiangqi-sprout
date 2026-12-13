@@ -58,24 +58,6 @@ export const translations: Record<string, string> = {
   '先找红方或黑方的路数，再沿着这条直线找交叉点。双方都从自己的右手边数起。':
     'Find the file for Red or Black and follow it to the intersection. Both sides count from their own right.',
   '常见示范路线，实战对手还可以变招。': 'One common line. Your opponent can deviate.',
-  双车: 'Two chariots',
-  车马: 'Chariot and horse',
-  车兵: 'Chariot and soldier',
-  车炮: 'Chariot and cannon',
-  车马兵: 'Chariot, horse and soldier',
-  车炮兵: 'Chariot, cannon and soldier',
-  车马对车: 'Chariot and horse vs. chariot',
-  车炮对马: 'Chariot and cannon vs. horse',
-  双车一炮: 'Two chariots and a cannon',
-  车马炮: 'Chariot, horse and cannon',
-  一车双马: 'Chariot and two horses',
-  双炮一马: 'Two cannons and a horse',
-  '红方一步将死黑将。检查九宫内的退路，还要防守方无法垫子或吃子。':
-    'Red to mate in one. Check the escape points in the palace. Can Black block the check or take the attacker?',
-  '红方先行，连续两次将军完成绝杀。先找能逼黑方应将的第一手，再看黑将的新位置。':
-    'Red to move and mate with two consecutive checks. Find a forcing check, then look at the general’s new position.',
-  '被将军又没有合法应手，红胜。': 'The general is in check and has no legal reply. Red wins.',
-  '观察将帅的相对位置，能否借帅力封住一路？': 'Look at the generals. Can your general close off a file?',
   初识中国象棋: 'Xiangqi basics',
   楚河汉界与九宫: 'The river and the palaces',
   '九道直线与十道横线相交，棋子摆在交叉点上。双方各从右往左数。红方用一至九，黑方用 1 至 9。红方一路正对黑方 9 路。':

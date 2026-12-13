@@ -1,5 +1,6 @@
 import type { Lesson } from './course.ts'
 import { INITIAL_FEN } from './xgame.ts'
+import { mateLessons } from './mateLessons.ts'
 import { xmates } from './xmates.ts'
 const fen = (s: string) => (s ? s + ' w - - 0 1' : INITIAL_FEN)
 const play = (
@@ -34,36 +35,6 @@ const pairing = (id: string, title: string, text: string, line: string, notes: s
   notes,
   side: 'w',
 })
-const positions = [
-  '双车',
-  '车马',
-  '车兵',
-  '车炮',
-  '车马兵',
-  '车炮兵',
-  '车马对车',
-  '车炮对马',
-  '双车一炮',
-  '车马炮',
-  '一车双马',
-  '双炮一马',
-]
-const puzzles = (depth: number): Lesson[] =>
-  xmates
-    .filter((m) => m.depth === depth)
-    .map((mate, i) => ({
-      id: 'x-mate' + depth + '-' + i,
-      title: positions[depth === 2 && i >= 3 ? i + 1 : i] + ' · 杀局 ' + (i + 1),
-      text:
-        depth === 1
-          ? '红方一步将死黑将。检查九宫内的退路，还要防守方无法垫子或吃子。'
-          : '红方先行，连续两次将军完成绝杀。先找能逼黑方应将的第一手，再看黑将的新位置。',
-      fen: mate.fen,
-      why: '被将军又没有合法应手，红胜。',
-      line: [],
-      mate,
-      hint: '观察将帅的相对位置，能否借帅力封住一路？',
-    }))
 export const xchapters = [
   {
     title: '初识中国象棋',
@@ -323,8 +294,8 @@ export const xchapters = [
       ),
     ],
   },
-  { title: '一步杀', desc: '看清九宫的最后退路', lessons: puzzles(1) },
-  { title: '两步杀', desc: '连将妙手，步步紧逼', lessons: puzzles(2) },
+  { title: '一步杀', desc: '看清九宫的最后退路', lessons: mateLessons(xmates, 1, 'x-') },
+  { title: '两步杀', desc: '连将妙手，步步紧逼', lessons: mateLessons(xmates, 2, 'x-') },
   {
     title: '残局入门',
     desc: '白脸将、双车与兵的配合',

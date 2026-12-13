@@ -16,6 +16,8 @@ import {
   BookOpen,
   Lightbulb,
   Share2,
+  ExternalLink,
+  BookOpenCheck,
 } from 'lucide-react'
 import { Board, Toolbar, color, sound, names } from './Board'
 import { chapterOf, chapters, choices, lessons, replay, type Lesson } from './course'
@@ -50,6 +52,7 @@ export function LessonView({ l }: { l: Lesson }) {
   const [msg, message] = useNotice()
   const [wrong, setWrong] = useState(-1)
   const [level, setLevel] = useState(0)
+  const [showOriginal, setShowOriginal] = useState(false)
   const [free, setFree] = useState(false)
   const vol = muted ? 0 : volume
   const game = replay(l.fen, l.quiz || l.targets ? [] : line)
@@ -164,6 +167,9 @@ export function LessonView({ l }: { l: Lesson }) {
   const history = game instanceof XGame ? game.labels() : game.history()
   const point = (sq: string) => (xiang ? pointName(sq) : sq)
   const last = history.at(-1)
+  const mate = l.mate
+  const replies = mate ? Object.keys(mate.answers) : []
+  const source = mate?.source
   return (
     <main className="wrap">
       <div className="crumb">
@@ -361,19 +367,8 @@ export function LessonView({ l }: { l: Lesson }) {
                     {tr('提示', 'Hint')}
                   </b>
                   {level === 1
-                    ? l.mate && mv
-                      ? tr('试试用', 'Try using your ') +
-                        label +
-                        tr('来', ' to ') +
-                        (xiang
-                          ? step + 1 === total
-                            ? tr('完成将死。', 'deliver mate.')
-                            : tr('将军。', 'give check.')
-                          : mv.san.endsWith('#')
-                            ? tr('完成将死。', 'deliver mate.')
-                            : mv.san.endsWith('+')
-                              ? tr('将军。', 'give check.')
-                              : tr('限制对手。', 'limit the opponent.'))
+                    ? step && l.mate
+                      ? (inEnglish() ? l.mate.en : l.mate.zh).finishHint
                       : note || l.hint
                     : mv
                       ? xiang
@@ -398,6 +393,57 @@ export function LessonView({ l }: { l: Lesson }) {
                     : '') + m}
                 </span>
               ))}
+            </div>
+          )}
+          {finished && mate && replies.length > 1 && (
+            <div className="defenses">
+              <strong>{tr('换一种应手再练', 'Try another defense')}</strong>
+              {replies
+                .filter((reply) => reply !== line[1])
+                .map((reply) => {
+                  const branch = [mate.s, reply]
+                  const position = replay(l.fen, branch)
+                  return (
+                    <button className="link" key={reply} onClick={() => reset(branch)}>
+                      <RotateCcw />
+                      {position instanceof XGame ? position.labels()[1] : reply}
+                    </button>
+                  )
+                })}
+            </div>
+          )}
+          {mate && source && (
+            <div className="mate-source">
+              <a href={source.url} target="_blank" rel="noopener noreferrer">
+                <BookOpenCheck />
+                <span>{inEnglish() ? (source.en ?? source.label) : source.label}</span>
+                <ExternalLink />
+              </a>
+              {mate.original ? (
+                <details onToggle={(event) => setShowOriginal(event.currentTarget.open)}>
+                  <summary>{tr('精简局面 · 对照原图', 'Simplified · View original position')}</summary>
+                  {showOriginal && (
+                    <>
+                      <small>
+                        {tr(
+                          '练习只移除了无关棋子，保留原位和杀法。',
+                          'The exercise removes bystanders while preserving the mating line.',
+                        )}
+                      </small>
+                      <Board
+                        {...data}
+                        game={replay(mate.original, [])}
+                        flipped={flip}
+                        disabled
+                        onMove={() => {}}
+                        onInvalid={() => {}}
+                      />
+                    </>
+                  )}
+                </details>
+              ) : (
+                <small>{tr('原图练习', 'Original diagram')}</small>
+              )}
             </div>
           )}
           <ShareButton

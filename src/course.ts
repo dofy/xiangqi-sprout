@@ -5,10 +5,12 @@ import { XGame, INITIAL_FEN } from './xgame.ts'
 import { xchapters } from './xcourse.ts'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
 import { openings } from './openings.ts'
+import { mateLessons } from './mateLessons.ts'
 import { mates } from './mates.ts'
 
 export type Lesson = {
   id: string
+  legacyId?: string
   title: string
   text: string
   fen: string
@@ -427,46 +429,6 @@ const strategy = [
     ['h4'],
   ),
 ]
-const puzzles = (depth: number): Lesson[] =>
-  mates
-    .filter((m) => m.depth === depth)
-    .map((m, i) => ({
-      id: 'mate' + depth + '-' + i,
-      title: (depth === 1
-        ? [
-            '后车合围',
-            '双车封锁',
-            '象后联手',
-            '马守角落',
-            '自堵退路',
-            '远程配合',
-            '底线追击',
-            '三子协力',
-            '贴身将军',
-            '跨越长斜线',
-            '封住边路',
-            '后车搭档',
-          ]
-        : [
-            '各司其职',
-            '斜线封锁',
-            '马后配合',
-            '破除阻挡',
-            '边角围捕',
-            '后方支援',
-            '阶梯进攻',
-            '闪将开路',
-          ])[i],
-      text:
-        depth === 1
-          ? '找到一步将死。先数对方王的逃生格，再检查将军的棋子会不会被吃，或被别的棋子挡住。'
-          : '在你的两次走棋之内将死对手，中间对方会应一手。先想好每种防守之后的收尾，再走第一步。',
-      fen: m.fen,
-      line: [],
-      mate: m,
-      hint: '留意对方王能退到哪里。',
-      why: '王正在被将军，无法逃走，也没有棋子能挡住或吃掉攻击者。',
-    }))
 const source = xiang
   ? xchapters
   : [
@@ -489,8 +451,8 @@ const source = xiang
         })),
       },
       { title: '基础战术', desc: '双攻、牵制、闪击与串击', lessons: tactics },
-      { title: '一步杀', desc: '看准机会，一击将死', lessons: puzzles(1) },
-      { title: '两步杀', desc: '预判防守，算出下一手', lessons: puzzles(2) },
+      { title: '一步杀', desc: '看准机会，一击将死', lessons: mateLessons(mates, 1) },
+      { title: '两步杀', desc: '预判防守，算出下一手', lessons: mateLessons(mates, 2) },
       { title: '残局入门', desc: '兵的升变与基础杀王法', lessons: endings },
       { title: '实战策略', desc: '主动出子，保护自己的王', lessons: strategy },
     ]
@@ -501,10 +463,10 @@ function localizedChapters() {
     desc: translate(chapter.desc),
     lessons: chapter.lessons.map((l): Lesson => ({
       ...l,
-      title: translate(l.title),
-      text: translate(l.text),
-      hint: translate(l.hint),
-      why: translate(l.why),
+      title: l.mate?.en.title ?? translate(l.title),
+      text: l.mate?.en.text ?? translate(l.text),
+      hint: l.mate?.en.hint ?? translate(l.hint),
+      why: l.mate?.en.why ?? translate(l.why),
       quiz: l.quiz?.map(translate),
       notes: l.notes?.map(translate),
     })),

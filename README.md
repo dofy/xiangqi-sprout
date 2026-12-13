@@ -19,6 +19,14 @@
 | :---: | :---: | :---: | :---: | :---: |
 | 9 | 58 | 6 | 12 | 11 |
 
+## How the mate exercises work
+
+The 23 exercises include 20 finishes from the 550-problem edition of *Shi Qing Ya Qu* (《适情雅趣》, [XQF archive](https://github.com/jxsword/qp-corpus)) and three diagrams from [Xiangqi Arena](https://www.xqarena.com/zh-hans/guides/checkmate-patterns). Each classical finish links to the numbered game file. Start with [the horse and cannon](https://xiangqi.yahaha.net/#lesson/x-mate1-horse-cannon), then try [Twin horses](https://xiangqi.yahaha.net/#lesson/x-mate2-twin-horses) against both defenses.
+
+Each lesson links to its source. Open **View original position** on a simplified exercise to see which pieces were omitted. The remaining pieces stay on their original squares. The first hint explains a tactical idea and the second shows a move. After solving a puzzle with several defenses, choose a different reply to practice it directly.
+
+The tests enumerate legal first moves, replies and mating finishes, compare the winning line with the source and check each non-king piece by removing it in turn. New diagrams have separate progress records. Old numbered links still open the corresponding slot.
+
 ## Find your next move
 
 - **Learn at your own pace.** Pick any lesson on the course map, search the list or follow a chapter in order. You can skip a lesson and come back later.
