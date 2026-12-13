@@ -1,0 +1,139 @@
+.practice-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.practice-links > a.panel {
+  padding: 17px 20px;
+  gap: 16px;
+  transition: border-color 150ms ease;
+}
+.practice-links > a.panel:hover {
+  border-color: var(--primary);
+}
+.practice-links b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 18px;
+  flex-wrap: wrap;
+}
+.practice-links b small {
+  color: var(--primary);
+  white-space: nowrap;
+}
+.practice-links .practice-icon {
+  display: grid;
+  place-items: center;
+  background: var(--button-soft);
+  color: var(--primary);
+  border-radius: 17px;
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.practice-icon svg {
+  width: 25px;
+  height: 25px;
+}
+.practice-list > p {
+  margin: 10px 0 18px;
+}
+.practice-list .num {
+  flex-shrink: 0;
+}
+.practice-list small,
+.practice-steps small {
+  display: block;
+  margin-top: 4px;
+}
+.practice-coach summary,
+.training-goal summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 650;
+  padding-block: 6px;
+}
+.practice-history,
+.training-goal {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.training-goal {
+  border-radius: 14px;
+  padding: 14px 16px 10px;
+  background: var(--button-soft);
+}
+.training-goal > a {
+  font-size: 16px;
+  font-weight: 700;
+  padding-bottom: 6px;
+}
+.practice-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(142px, 45%)), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 15px 12px;
+  margin-top: 20px;
+}
+.practice-row > :is(.secondary, .primary) {
+  padding: 6px 8px;
+  height: auto;
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+.practice-steps {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 16px);
+}
+.practice-steps > span {
+  min-width: 5em;
+  text-align: center;
+  font-size: 15px;
+}
+.drill-tools.tools button {
+  min-height: 42px;
+  padding: 8px 12px;
+  background-color: var(--button-soft);
+  color: var(--button-ink);
+}
+.practice-coach .practice-source {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+  font-weight: 600;
+}
+.practice-coach .challenge {
+  display: grid;
+  gap: 15px;
+  margin-top: 20px;
+}
+.challenge > .practice-row {
+  margin-top: 2px;
+}
+@media (max-width: 480px) {
+  .practice-links > a.panel {
+    padding: 13px;
+    gap: 10px;
+  }
+  .practice-links b {
+    font-size: 16px;
+  }
+  .drill-tools.tools button {
+    padding-inline: 9px;
+  }
+  .practice-list .item {
+    gap: 10px;
+    padding-inline: 0;
+  }
+  .practice-steps {
+    gap: 6px;
+  }
+}

@@ -1,3 +1,6 @@
+import { Recent } from './Recent'
+import { recentItems } from './recentItems'
+import { Practice, PracticeLinks } from './Practice'
 import { tr } from './language.ts'
 import { version } from '../package.json'
 import { InstallApp } from './InstallApp'
@@ -26,7 +29,6 @@ import {
   CheckCircle2,
   Clock3,
   Cloud,
-  Star,
   Search,
   X,
   Flag,
@@ -155,7 +157,9 @@ function App() {
         </button>
       )}
       <div key={profile.id + path}>
-        {tab === 'book' ? (
+        {tab === 'train' && param ? (
+          <Practice id={param} />
+        ) : tab === 'book' ? (
           <Book id={param} />
         ) : isRoom && (tab === 'watch' ? /^[a-f0-9]{64}$/ : /^[a-f0-9-]{36}$/).test(param) ? (
           <Friend id={param} mode={tab} showAccount={() => page('users')} />
@@ -317,6 +321,7 @@ function Home({ train }: { train: boolean }) {
           </div>
         </section>
       )}
+      <PracticeLinks />
       <div className="sectionTitle row">
         <h2>
           <Compass />
@@ -485,6 +490,7 @@ function Chapter({ index }: { index: number }) {
           {start === c.lessons[0] ? tr('从头学习', 'Start over') : tr('继续本章', 'Resume chapter')}
         </button>
       </section>
+      {(index === 3 || index === 7) && <PracticeLinks chapter={index} />}
       <section className="panel">
         <LessonList list={c.lessons} />
       </section>
@@ -512,13 +518,18 @@ function Stats() {
       key,
     },
   } = useStore()
-  const visited = lessons.filter((l) => study[l.id]).sort((a, b) => study[b.id].time - study[a.id].time)
+  const visited = recentItems({ study, games })
   return (
-    <main className="wrap">
+    <main className="wrap stats">
       <h1>{tr('学习记录', 'Progress')}</h1>
-      <p>
-        {name}　·　{key ? tr('云存档', 'Cloud save') : tr('本机存档', 'Local save')}　
-        {visited.length ? stamp(study[visited[0].id].time) + tr(' 最近学习', ' Recent lessons') : ''}
+      <p className="stats-info">
+        <span>{name} · {key ? tr('云存档', 'Cloud save') : tr('本机存档', 'Local save')}</span>
+        {visited.length > 0 && (
+          <span>
+            <Clock3 />
+            {tr('最近学习', 'Last activity')} {stamp(visited[0].time)}
+          </span>
+        )}
       </p>
       <div className="twocol">
         <section className="panel">
@@ -539,20 +550,7 @@ function Stats() {
             <ChevronRight className="push" />
           </a>
         </section>
-        <section className="panel">
-          <h2>
-            <Star />
-            {tr('最近学习', 'Recent lessons')}
-          </h2>
-          {visited.length ? (
-            <LessonList list={visited} />
-          ) : (
-            <a href="#home" className="item">
-              {tr('开始第一课', 'Start first lesson')}
-              <ChevronRight />
-            </a>
-          )}
-        </section>
+        <Recent rows={visited} />
       </div>
     </main>
   )

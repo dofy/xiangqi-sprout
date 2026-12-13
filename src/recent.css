@@ -1,0 +1,119 @@
+.stats-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 7px;
+}
+.stats-info > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.stats-info svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.stats .item {
+  border-bottom-color: var(--line);
+  border-radius: 0;
+}
+.recent .recent-heading {
+  margin-bottom: 14px;
+}
+.recent-heading button,
+.recent-pager button {
+  background: var(--button-soft);
+  color: var(--button-ink);
+  min-height: 38px;
+  min-width: 38px;
+}
+.recent .search {
+  width: 100%;
+  margin: 0 0 12px;
+}
+.recent-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--button-soft);
+  margin-bottom: 6px;
+}
+.recent-tabs button {
+  color: var(--button-ink);
+  padding: 8px 6px;
+  flex: 1 0 auto;
+  font-size: 14px;
+  border-radius: 10px;
+  min-height: 36px;
+}
+:root .recent .recent-tabs button[aria-pressed='true'] {
+  color: var(--primary);
+  background: var(--surface, #fff);
+  box-shadow:
+    0 1px 4px #133a331c,
+    inset 0 0 0 1px var(--button-edge);
+}
+.recent-results .item {
+  padding: 13px 4px;
+  gap: 12px;
+}
+.recent-results .item small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  line-height: 1.5;
+}
+.recent-results time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.recent-state {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  place-items: center;
+  background: var(--control, #edf3f6);
+  color: var(--sub);
+}
+.recent-state.passed {
+  color: var(--primary);
+  background: var(--button-soft);
+}
+.recent-pager {
+  margin-top: 6px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 650;
+}
+@media (max-width: 760px) {
+  .stats .recent {
+    order: -1;
+  }
+  .recent-tabs button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .recent-results .item {
+    gap: 9px;
+  }
+  .recent-pager button {
+    min-height: 42px;
+    min-width: 42px;
+  }
+}
+@media (max-width: 360px) {
+  .recent-tabs button {
+    font-size: 12px;
+  }
+  .stats .twocol h2 {
+    font-size: 18px;
+  }
+}

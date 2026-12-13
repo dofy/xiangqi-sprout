@@ -45,6 +45,16 @@ The interface, lessons and commentary are available in English and Simplified Ch
 
 Piece inscriptions are SVG outlines, optically centered on each disc. The board and all three style previews use the same artwork without loading external fonts. The river reads 楚河漢界 in small seal script.
 
+## Opening decisions and endgame challenges
+
+[Opening decisions](https://xiangqi.yahaha.net/#train/openings) has eight positions to play from both sides. Try [Same Direction Cannons](https://xiangqi.yahaha.net/#train/xo-greed) or defend against a river-crossing chariot. The variations follow [Xiangqi Arena’s Central Cannon guide](https://www.xqarena.com/zh-hans/guides/central-cannon). Look at the last moves, play a reply and step through the consequences. Request a clue, then a destination if you need it. A legal choice outside the examples stays ungraded. Try it against a friend or the computer.
+
+[Endgame challenges](https://xiangqi.yahaha.net/#train/endgames) includes seven starting diagrams. Start with [the lone soldier](https://xiangqi.yahaha.net/#train/xe-soldier). Two practice setups adapt the chariot and cannon principles in [Xiangqi Arena’s endgame guide](https://www.xqarena.com/zh-hans/guides/endgame-basics). Four longer studies begin at the original diagrams of *Shi Qing Ya Qu*, numbers 103, 368, 400 and 267. Black or Red wins by mate or stalemate. Step through a demonstration, or pick a difficulty and start from the diagram. Demonstrations may stop at a key position. Computer replies can vary.
+
+The result counts when you play a computer game from the exact starting position as the specified side. A separate continuation from the same position and side also counts. A completed example, a friend room or a replay alone earns no credit. Open the exercise again to resume the latest unfinished attempt. Earlier successes remain visible. No database migration is needed.
+
+[Progress](https://xiangqi.yahaha.net/#stats) shows six recent items per page, including these exercises. Search by title or chapter, or filter by completion. Each item appears once with its most recent activity time.
+
 ## Game library
 
 The annotated games include [The Thirteen-Move Horse Sacrifice](https://zh.wikipedia.org/wiki/%E5%BC%83%E9%A9%AC%E5%8D%81%E4%B8%89%E7%9D%80) from *The Secret in the Orange* and the screen horses defense from [The Plum Blossom Manual](https://wk.100ke.info/wiki/%E6%A2%85%E8%8A%B1%E8%AD%9C). Sprout explains the key moves in each game.

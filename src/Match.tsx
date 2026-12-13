@@ -1,3 +1,4 @@
+import { TrainingGoal } from './Practice'
 import { GameSetup, PlayFromHere, levels } from './GameSetup'
 import { firstSide, undoTarget } from './computer'
 import { moveEffect } from './effects'
@@ -380,6 +381,7 @@ export function Game({ m }: { m: Match }) {
             {d.name} {tr('执', ' · ')}
             {color(m.side)}　{stamp(m.start)}
           </p>
+          <TrainingGoal m={m} live={live} />
           <div className="task" role="status">
             <b>
               {!live
