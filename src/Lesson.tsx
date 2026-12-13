@@ -339,7 +339,7 @@ export function LessonView({ l }: { l: Lesson }) {
             </div>
           )}
           <button
-            className="link"
+            className="link lesson-share"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(location.origin + '/#lesson/' + l.id)

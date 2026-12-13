@@ -833,6 +833,9 @@ input:not([type='checkbox'], [type='range'], [type='file']) {
   max-height: 165px;
   overflow: auto;
 }
+.lesson-share {
+  margin-top: 16px;
+}
 .navfoot {
   justify-content: space-between;
   margin: 24px 0 6px;
