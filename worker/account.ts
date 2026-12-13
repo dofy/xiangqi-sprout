@@ -42,6 +42,15 @@ async function display(env: Env, subject: string, initial?: Display) {
   if (!response.ok) throw Error('Profile unavailable')
   return (await response.json()) as Display & { initialized: boolean }
 }
+// Authenticated by the Worker before upgrading. Only the room-scoped key is persisted.
+export async function roomMember(req: Request, env: Env, room: string) {
+  const u = await owner(req, env)
+  if (!u) return null
+  const ref = await hash(JSON.stringify([u.issuer, u.subject]))
+  const { name, avatar, avatarColor } = await display(env, u.subject)
+  return { ref, key: await hash(JSON.stringify([ref, room])), profile: { name, avatar, avatarColor } }
+}
+
 export async function account(req: Request, env: Env) {
   const { pathname } = new URL(req.url)
   const method = req.method

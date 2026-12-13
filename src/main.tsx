@@ -4,6 +4,7 @@ import { InstallApp } from './InstallApp'
 import { Book } from './Book'
 import { xiang } from './variant.ts'
 import { Friend } from './Friend'
+import { returnToRoom } from './roomReturn'
 import { useState, useEffect, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -88,7 +89,8 @@ function App() {
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  const active = tab === 'room' ? 'play' : ['chapter', 'lesson'].includes(tab) ? 'home' : tab
+  const isRoom = tab === 'room' || tab === 'resume' || tab === 'watch'
+  const active = isRoom ? 'play' : ['chapter', 'lesson'].includes(tab) ? 'home' : tab
   const l = lessons.find((l) => l.id === param || (l.legacyId && l.legacyId === param))
   const game = d.games.find((g) => !!g.x === xiang && !g.room && !g.record && g.id === param)
   return (
@@ -154,8 +156,8 @@ function App() {
       <div key={profile.id + path}>
         {tab === 'book' ? (
           <Book id={param} />
-        ) : tab === 'room' && /^[a-f0-9-]{36}$/.test(param) ? (
-          <Friend id={param} />
+        ) : isRoom && (tab === 'watch' ? /^[a-f0-9]{64}$/ : /^[a-f0-9-]{36}$/).test(param) ? (
+          <Friend id={param} mode={tab} showAccount={() => page('users')} />
         ) : tab === 'play' ? (
           game ? (
             <Game m={game} />
@@ -554,4 +556,7 @@ function Stats() {
     </main>
   )
 }
-void init().then(() => createRoot(document.getElementById('root')!).render(<App />))
+void init().then(() => {
+  returnToRoom()
+  createRoot(document.getElementById('root')!).render(<App />)
+})

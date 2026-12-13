@@ -77,7 +77,13 @@ Pieces sharing a file use front and rear from the mover’s perspective. Advisor
 
 **Computer.** Choose a side and one of five levels. Starter occasionally plays a random move. Each game saves separately and supports hints, undo, replay and resignation. [elephantops](https://github.com/lucaferranti/elephantops) checks moves. A separate Web Worker runs a heuristic search. The levels are practice settings without Elo ratings. A stalemated player loses. Threefold repetition or 100 consecutive half-moves without a capture end in a draw. Tournament rulings for perpetual checks and chases are outside the current ruleset. Text exports list Red and Black by turn with your player name and the result when known.
 
-**Friend.** The host moves first. Share the private invitation with one opponent. The first other player to open it takes the second seat. A WebSocket connects both players to a Cloudflare Durable Object. Games are untimed, with no takebacks. Active rooms reconnect automatically. The server clears rooms after 30 days without updates. Saved moves remain available in Study.
+**Play a friend.** Start a game in Play. Choose **Copy invite** and send the link privately to your opponent. The host moves first. The first other player to open the invitation takes the second seat. Games are untimed, without takebacks.
+
+- **Watch.** Use **Copy viewer link** to invite spectators for live viewing and replay, even before the second player arrives. Extra visitors to a full room also watch. Viewers cannot play, resign or claim a seat. Watching adds nothing to My games. Everyone in the room can see both players’ names, avatars, sign-in badges and connection status.
+- **Resume.** An offline player keeps their seat. Use **Copy resume link** to send them a link back to the game. They can also return from **My games**. Guests need the original browser and its site data. Sign in there and finish syncing before changing devices. Signing in from the room returns you to the same game. On another device, use the same Yahaha account.
+- **Switch devices.** A second tab or device opens in read-only mode while the other is active. Confirm **Take control here** to move control to this device. The previous device can keep watching and replaying.
+
+A Cloudflare Durable Object stores the game, player profiles and room-specific seat proofs. WebSockets reconnect automatically. The room expires 30 days after the last new seat, move or resignation. Watching and reconnecting do not reset that timer. Saved moves remain available in Study.
 
 ### One player, automatic sync
 

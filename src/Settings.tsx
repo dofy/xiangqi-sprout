@@ -1,3 +1,4 @@
+import { rememberRoom } from './roomReturn'
 import { ConfirmButton } from './ui/Actions'
 import { Picker } from './ui/SelectField'
 import { Slider } from './ui/Slider'
@@ -400,6 +401,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     e.preventDefault()
                     void task(async () => {
                       await flushLocal()
+                      rememberRoom()
                       location.assign('/auth/login')
                     })
                   }}

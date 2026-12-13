@@ -1,0 +1,126 @@
+.room-panel {
+  min-width: 0;
+  gap: 13px;
+}
+.room-roster {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 14px;
+}
+.room-seat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 0;
+}
+.room-seat + .room-seat,
+.room-expiry {
+  border-top: 1px solid var(--line);
+}
+.room-seat strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-seat small,
+.room-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.seat-placeholder {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--button-soft);
+  color: var(--button-ink);
+}
+.room-seat svg.lucide-circle-check,
+.room-count svg.lucide {
+  width: 16px;
+  height: 16px;
+  margin-left: 3px;
+  color: var(--primary);
+}
+.presence:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.presence.online {
+  color: var(--primary);
+}
+.room-status {
+  background: var(--button-soft);
+  color: var(--button-ink);
+  padding: 11px 15px;
+  border-radius: 13px;
+  text-align: center;
+}
+.room-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 3px;
+}
+.room-links button {
+  flex: 1 1 145px;
+  font-size: 15px;
+  padding: 0 10px;
+  height: 44px;
+}
+.room-guest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.room-guest button {
+  flex: none;
+}
+.room-panel .history {
+  margin: 0;
+}
+.room-expiry {
+  font-size: 12px;
+  padding-top: 10px;
+}
+.room-replay {
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.room-replay button {
+  padding: 8px 5px;
+  gap: 4px;
+  font-size: 14px;
+}
+.room-replay svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 380px) {
+  .room-roster {
+    padding: 0 9px;
+  }
+  .room-seat {
+    gap: 6px;
+  }
+  .room-seat small {
+    font-size: 12px;
+  }
+  .room-panel h2 {
+    font-size: 20px;
+  }
+  .room-guest {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
