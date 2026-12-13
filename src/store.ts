@@ -1,5 +1,7 @@
 import { openVault, type Vault } from './vault.ts'
-import { tr } from './language.ts'
+import { inEnglish, tr } from './language.ts'
+import { avatars, avatarColors } from './avatars.ts'
+import { nickname } from './names.ts'
 import { useSyncExternalStore } from 'react'
 import { fresh, merge, valid, type Profile, type Save } from './model.ts'
 import { type Change, acknowledge, applyPage, modified, nextBatch, validChange } from './changes.ts'
@@ -24,11 +26,17 @@ let lastWrite = Promise.resolve()
 export async function flushLocal() {
   await lastWrite
 }
-const playerName = () => tr('小棋手', 'Player')
+function randomIdentity() {
+  const avatar = Math.floor(Math.random() * avatars.length)
+  const avatarColor = 1 + Math.floor(Math.random() * (avatarColors.length - 1))
+  const name = nickname(tr(avatars[avatar].zh, avatars[avatar].en), inEnglish())
+  return { name, avatar, avatarColor, profileMode: 'default' as const }
+}
 function guest() {
-  const profile = fresh(playerName())
+  const identity = randomIdentity()
+  const profile = fresh(identity.name, identity.avatar)
   // Untouched defaults on a second device must not replace a customized profile.
-  profile.data.edited = 0
+  Object.assign(profile.data, identity, { edited: 0 })
   return profile
 }
 let state: State = {
@@ -103,7 +111,17 @@ async function load(open: () => Promise<Vault>) {
     const saved = await v.read()
     if (saved) patch(decoded(saved))
     vault = v
-    if (!saved) persist()
+    const { data, key } = state.profile
+    // Upgrade only the old, untouched guest placeholder. Preserve the player ID and all activity.
+    if (
+      !key &&
+      !data.profileMode &&
+      data.avatar === 0 &&
+      data.avatarColor === undefined &&
+      (data.name === '小棋手' || data.name === 'Player')
+    ) {
+      select({ ...state.profile, data: { ...data, ...randomIdentity() } })
+    } else if (!saved) persist()
   } catch {
     localFailure()
   }
@@ -187,16 +205,17 @@ async function reconcile() {
   const initial = state.profile
   const headers = { 'X-Account': user.ref }
   if (!user.player) {
-    const { player, name, avatar, avatarColor } = initial.data
+    const { player, name, avatar, avatarColor, profileMode } = initial.data
     const created = await api<Pick<Account, 'name' | 'avatar' | 'avatarColor' | 'player' | 'rev'>>(
       'save',
       'POST',
       headers,
       {
         player,
-        name: name === '小棋手' || name === 'Player' ? user.name : name,
+        name,
         avatar,
         avatarColor,
+        profileMode,
       },
     )
     if (!samePlayer(initial)) return

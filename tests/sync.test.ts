@@ -75,7 +75,8 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
     PROFILES: {
       fetch(_url: string, init: RequestInit) {
         const { subject, initial } = JSON.parse(String(init.body))
-        if (initial && !profiles.has(subject)) profiles.set(subject, initial)
+        if (initial && initial.profileMode !== 'default' && !profiles.has(subject))
+          profiles.set(subject, initial)
         return Response.json({ name: 'Yahaha ' + subject, avatar: 0, ...profiles.get(subject) })
       },
     },
@@ -121,7 +122,11 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
     write: async (text) => storage.setItem(key, text),
     subscribe: () => {},
   }))
-  edit({ name: 'Mira', avatar: 35, avatarColor: 11, study: { board: lesson } })
+  const guest = current().data
+  assert.equal(guest.profileMode, 'default')
+  assert.ok(guest.name.endsWith('的' + avatars[guest.avatar].zh))
+  assert.ok(guest.avatarColor && avatarColors[guest.avatarColor])
+  edit({ name: 'Mira', avatar: 35, avatarColor: 11, profileMode: 'custom', study: { board: lesson } })
   await sync()
   assert.ok(!current().key)
   assert.equal(requests.filter((r) => r.method !== 'GET').length, 0)
@@ -130,6 +135,7 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   const a = current()
   assert.equal(a.rev, 1)
   assert.equal(a.data.name, 'Mira')
+  assert.equal(profiles.get('A').profileMode, 'custom')
   assert.equal(a.data.avatar, 35)
   assert.equal(a.data.avatarColor, 11)
   assert.deepEqual(requests.at(-1)!.body, [{ kind: 'study', id: 'board', value: lesson }])
@@ -199,6 +205,7 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   assert.deepEqual(Object.keys(current().data.study).sort(), ['board', 'center', 'river', 'x-board'])
   await logout()
   assert.deepEqual(current().data.study, {})
+  edit({ name: 'Second guest', avatar: 31, profileMode: 'custom' })
   await login('B')
   await sync()
   assert.equal(current().data.name, 'Yahaha B')

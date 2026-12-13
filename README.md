@@ -72,7 +72,9 @@ Pieces sharing a file use front and rear from the mover’s perspective. Advisor
 
 ### One player, automatic sync
 
-Open your avatar to edit your guest profile. Choose from 36 portraits and 11 background colors, or keep the original color. Each **Shuffle** button changes just its own selection. Select **Save** to keep the preview. You can also sign in with [Yahaha](https://auth.yahaha.net/). After sign-in, choose **Edit name and avatar in Yahaha Accounts**. Save your changes there and return to either chess tab. The display name and avatar refresh without another sign-in.
+New guests get a random avatar, background and matching nickname. Tap your avatar and choose **Edit player**. Changing the avatar updates the name, for example from **Clever Fox** to **Clever Penguin**. Type your own name to keep it across avatar changes. The dice beside the name choose a new adjective and reconnect the name to your avatar. Background colors are independent. Select **Save** to keep your choices on this device.
+
+After sign-in, choose **Edit name and avatar in Yahaha Accounts**. Save your changes in [Yahaha Accounts](https://auth.yahaha.net/) and return to either chess tab. The display name and avatar refresh without another sign-in. Your sign-in username stays separate.
 
 | When | What happens |
 | --- | --- |
@@ -81,7 +83,7 @@ Open your avatar to edit your guest profile. Choose from 36 portraits and 11 bac
 | Another device or the other chess site | Sign in with the same Yahaha account to resume. Both sites share one profile, while each displays its own course and game history. |
 | Sign-out | The site finishes uploading pending changes and opens a fresh guest profile. On a shared device, also sign out of the other chess site and Yahaha Accounts. |
 
-Yahaha Accounts owns your display name and avatar. Your first guest profile can initialize them once. Later sign-ins always use the central identity.
+Only a guest profile you explicitly saved can replace untouched registration defaults on the first chess sign-in. An untouched guest keeps the account's generated profile. Later sign-ins always use the account's name and avatar while guest progress and games still merge.
 
 ### What follows you
 

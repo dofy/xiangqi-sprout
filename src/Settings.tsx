@@ -1,7 +1,8 @@
 import { ConfirmButton } from './ui/Actions'
 import { Picker } from './ui/SelectField'
 import { Slider } from './ui/Slider'
-import { tr } from './language.ts'
+import { inEnglish, tr } from './language.ts'
+import { nickname } from './names.ts'
 import { useState, useEffect, useRef } from 'react'
 import {
   Check,
@@ -103,8 +104,13 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const gameCount = d.games.filter((g) => !!g.x === xiang).length
   const [mode, page] = useState(type)
   const [name, setName] = useState(d.name)
+  const [linked, setLinked] = useState(false)
   const [avatar, choose] = useState(d.avatar)
   const [avatarColor, setAvatarColor] = useState(d.avatarColor ?? 0)
+  function generateName(id: number, keepAdjective = false) {
+    setName(nickname(tr(avatars[id].zh, avatars[id].en), inEnglish(), name, keepAdjective))
+    setLinked(true)
+  }
   const [busy, wait] = useState(false)
   const [error, feedback] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -314,6 +320,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 aria-label={tr('编辑棋手', 'Edit player')}
                 onClick={() => {
                   setName(d.name)
+                  setLinked(d.profileMode === 'linked' || d.profileMode === 'default')
                   choose(d.avatar)
                   setAvatarColor(d.avatarColor ?? 0)
                   page('edit')
@@ -452,11 +459,31 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 value={name}
                 aria-label={tr('棋手昵称', 'Player name')}
                 placeholder={tr('棋手昵称', 'Player name')}
-                maxLength={20}
-                onChange={(e) => setName(e.target.value)}
+                maxLength={32}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  setLinked(false)
+                }}
               />
+              <button
+                type="button"
+                className="shuffle-name"
+                aria-label={tr('随机昵称', 'Shuffle display name')}
+                title={tr('随机昵称', 'Shuffle display name')}
+                onClick={() => generateName(avatar)}
+              >
+                <Dice5 aria-hidden="true" />
+              </button>
             </div>
-            <AvatarChoices name="avatar" value={avatar} onChange={choose} color={avatarColor} />
+            <AvatarChoices
+              name="avatar"
+              value={avatar}
+              onChange={(id) => {
+                choose(id)
+                if (linked) generateName(id, true)
+              }}
+              color={avatarColor}
+            />
             <AvatarChoices name="avatarColor" value={avatarColor} onChange={setAvatarColor} />
             <div className="row avatar-actions">
               <button className="link" onClick={back}>
@@ -467,7 +494,12 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 className="primary"
                 disabled={!name.trim()}
                 onClick={() => {
-                  edit({ name: name.trim(), avatar, avatarColor })
+                  edit({
+                    name: name.trim(),
+                    avatar,
+                    avatarColor,
+                    profileMode: linked ? 'linked' : 'custom',
+                  })
                   back()
                 }}
               >

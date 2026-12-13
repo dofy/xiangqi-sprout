@@ -20,6 +20,7 @@ export type Save = {
   name: string
   avatar: number
   avatarColor?: number
+  profileMode?: 'default' | 'linked' | 'custom'
   board: number
   pieces: number
   edited: number
@@ -46,6 +47,8 @@ const moves = (a: unknown, n: number) =>
   a.every((m) => typeof m === 'string' && /^[a-i0-9xKQRBNPO=+#-]{1,12}$/.test(m))
 export const validAvatar = (id: unknown, color: unknown = 0) =>
   integer(id, avatars.length - 1) && integer(color, avatarColors.length - 1)
+export const validProfileMode = (mode: unknown) =>
+  mode === undefined || mode === 'default' || mode === 'linked' || mode === 'custom'
 export const validPlayer = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)
 export function validProgress(k: string, p: Progress) {
@@ -92,6 +95,7 @@ export function valid(x: unknown): x is Save {
     !!v.name.trim() &&
     v.name.length <= 32 &&
     validAvatar(v.avatar, v.avatarColor) &&
+    validProfileMode(v.profileMode) &&
     validSettings(v) &&
     !!v.study &&
     typeof v.study === 'object' &&
