@@ -79,11 +79,37 @@ Open your avatar to edit a guest or sign in with [Yahaha](https://auth.yahaha.ne
 | Another device or the other chess site | Sign in with the same Yahaha account to resume. Both sites share one profile, while each displays its own course and game history. |
 | Sign-out | The site finishes uploading pending changes and opens a fresh guest profile. On a shared device, also sign out of the other chess site and Yahaha Accounts. |
 
-Yahaha Accounts owns your display name and avatar. An earlier chess profile or your first guest save can initialize them once. Later imports and other devices cannot override them. The chess sites sync board and piece styles, progress, replay positions and games. Changes upload after a short delay. The app checks for updates when the tab regains focus or reconnects. Use the refresh icon in **My profile** to retry. If two devices edit a save, the app keeps completed lessons and retains both continuations of a game that branched offline.
+Yahaha Accounts owns your display name and avatar. Your first guest profile can initialize them once. Later sign-ins always use the central identity.
 
-**Backups.** Under **My profile → Backups**, export a JSON file before clearing browser data. Importing a backup merges lessons and games into your current player. Keep the file private because it includes identities for friend rooms. Cloud uploads have a 256 KiB limit per save.
+### What follows you
 
-**Moving from an earlier version.** The active local guest carries over. Other local guests remain available as backup downloads on the original device. For accounts with several linked saves, the most recently updated one is active. Older cloud saves can be exported from **Backups** after sign-in. To bring a particular backup into the active save, import its JSON file. Cloud access now requires sign-in and no longer uses sync codes.
+| Data | Where it lives |
+| --- | --- |
+| Lessons, training results, study positions and games | One encrypted browser cache per site. Sign in to merge with your shared D1 player. |
+| Board colors and piece styles | Local for guests. Shared across both chess sites and devices after sign-in. |
+| Language and light or dark appearance | Per site in this browser, read before first paint from localStorage. |
+| Sound, mute and orientation | Per site in the encrypted browser snapshot. |
+
+**Automatic merge.** Each device contributes its guest activity at sign-in. An untouched device keeps your cloud settings. A changed record uploads after 650 ms of inactivity. The app checks for changes when opened, refocused or reconnected. Use the refresh icon in **My profile** to retry. Completed lessons survive concurrent edits. Error counts keep the larger value. Different continuations of one game are saved separately.
+
+**Local privacy.** IndexedDB holds an AES-256-GCM snapshot and a non-extractable Web Crypto key scoped to this browser and origin. Each write uses a new random IV. The snapshot includes queued changes. Expired sessions park those changes for the same account only. A storage failure shows a warning without falling back to plaintext. Encryption cannot protect against scripts already running on this origin or a person using an unlocked browser.
+
+Sign in and check that sync finished before clearing site data. Clearing storage removes unsynced guest activity and its local key. Player backup files are no longer supported. Game notation import and export remain available for study.
+
+### Incremental sync
+
+The two Workers share one D1 database. The session determines the owner from the issuer and subject. The account service supplies the current name and portrait over a private binding.
+
+| Table | Contents |
+| --- | --- |
+| `player_profiles` | One player ID and revision counter per owner |
+| `player_settings` | Board and piece styles |
+| `lesson_progress` | Position and time per lesson |
+| `training_stats` | Error count and completion time per lesson |
+| `book_progress` | Reading position and completion per score |
+| `games` | One row per game including moves, variant, seat and result |
+
+`GET /api/account` checks the current revision. A first sign-in initializes the player via `POST /api/save`. `GET /api/save?since=42` returns up to 20 records newer than revision 42, ordered by revision. Each page advances the cursor. A move uploads just the changed game, including its move list. `PATCH /api/save` carries up to 20 changed records and 128 KiB per batch. A guarded D1 batch commits all changes and advances the cursor. On a stale revision the app pulls changes, merges and retries. The former 256 KiB whole-save limit is gone.
 
 ## Run locally
 
@@ -118,7 +144,7 @@ Check the target account, routes and shared D1 database. Run `npx wrangler deplo
 
 The Worker reads authorization, token, JWKS and UserInfo endpoints from the issuer’s `/.well-known/openid-configuration`. Only the configured production HTTPS host accepts sign-in. Migration `0003_oidc_transactions.sql` stores single-use requests for ten minutes, scoped to browser, client and state. The callback checks the issuer and validates the ID token’s ES256 signature, issuer, audience, timestamps, nonce and applicable authorized party. Accounts use `(iss, sub)`. UserInfo must return the same subject.
 
-Migration `0004_session_identity.sql` removes the obsolete display name from the shared session table. Upgrade both Workers to the compatible profile reader before applying it. Existing game records are upgraded on the next authenticated sync. Older backups keep their original labels.
+For an existing pre-release installation, apply `0005_incremental_sync.sql` once on the shared database before deploying either new Worker. Deploy both Workers, then apply `0006_retire_snapshots.sql` once. This is a deliberate reset of old test saves. Sessions, OIDC transactions and the separate account service remain intact. The current client removes pre-release plaintext caches on launch. For a fresh database, apply all migrations in order.
 
 Each site sets its own seven-day Secure, HttpOnly, SameSite=Lax host cookie. The session table holds digests and no upstream tokens. Tests use temporary P-256 keys, in-memory SQLite and a mock issuer to exercise cancellation, expiry, replay, identity mismatch, concurrent first sign-ins, profile isolation and logout. Use a dedicated test account for live checks across sites and browsers.
 

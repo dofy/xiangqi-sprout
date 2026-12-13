@@ -1,9 +1,12 @@
+import { database } from './database.ts'
+import { account } from '../worker/account.ts'
+import { client, hash, issuer, origin } from '../worker/auth.ts'
+import { push } from '../worker/records.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, merge, uid, valid, type Profile, type Save } from '../src/model.ts'
+import { fresh, merge, uid, valid, type Profile } from '../src/model.ts'
 
-const v1 = 'chess-sprout-v1',
-  v2 = 'chess-sprout-v2'
+const key = 'chess-sprout-v3'
 const lesson = { time: 1, errors: 0, done: 1, line: [] }
 test('guest room seats survive a merge into an existing account', () => {
   const guest = fresh('Guest').data
@@ -40,131 +43,128 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   t.after(() => {
     globalThis.fetch = original
   })
-  const active = fresh('Mira', 3),
-    other = fresh('Do not merge')
-  active.data.study.board = lesson
-  other.data.study.center = lesson
-  values.set(
-    v1,
-    JSON.stringify({
-      active: active.id,
-      slots: [other, active],
-      volume: 0.8,
-      muted: true,
-      reverse: false,
-    }),
-  )
-  const current = (): Profile => JSON.parse(values.get(v2)!).profile
-  const cloud = new Map<string, { id: string; data: Save; rev: number }>()
-  let display = { name: 'Mira renamed', avatar: 3 }
-  let user = '',
-    writes = 0,
-    offline = false
-  globalThis.fetch = async (url, options) => {
-    if (offline) throw Error('offline')
-    const save = cloud.get(user)
-    if (url === '/api/account')
-      return Response.json(
-        user
-          ? {
-              logged: true,
-              ref: user,
-              name: 'Yahaha ' + user,
-              avatar: 0,
-              initialized: !!save,
-              ...(user === 'A' && save ? display : {}),
-              id: save?.id,
-              rev: save?.rev,
-              archives: [],
-            }
-          : { logged: false },
-      )
-    if (url === '/api/account/logout') {
-      user = ''
-      return Response.json({ ok: true })
-    }
-    assert.equal(url, '/api/save')
-    const headers = new Headers(options?.headers)
-    if (!user || headers.get('X-Account') !== user) return Response.json({}, { status: 401 })
-    if (options?.method === 'GET') return Response.json(save)
-    if (save && (save.rev !== Number(headers.get('If-Match')) || save.id !== headers.get('X-Profile')))
-      return Response.json({}, { status: 409 })
-    const data = JSON.parse(String(options?.body))
-    assert.ok(valid(data))
-    const entry = { id: save?.id ?? uid(), data, rev: (save?.rev ?? 0) + 1 }
-    cloud.set(user, entry)
-    writes++
-    return Response.json({ id: entry.id, rev: entry.rev })
+  const { db, binding } = database()
+  t.after(() => db.close())
+  const profiles = new Map()
+  const env = {
+    DB: binding,
+    CREATE_LIMIT: { limit: () => ({ success: true }) },
+    PROFILES: {
+      fetch(_url: string, init: RequestInit) {
+        const { subject, initial } = JSON.parse(String(init.body))
+        if (initial && !profiles.has(subject)) profiles.set(subject, initial)
+        return Response.json({ name: 'Yahaha ' + subject, avatar: 0, ...profiles.get(subject) })
+      },
+    },
   }
-  const { init, sync, edit, logout, oldGuests, importData } = await import('../src/store.ts')
-  await init()
-  assert.equal(current().id, active.id)
-  assert.equal(JSON.parse(values.get(v2)!).slots, undefined)
-  assert.deepEqual(
-    oldGuests().map((p) => p.id),
-    [other.id],
-  )
-  edit({ name: 'Mira renamed' })
+  let user = '',
+    offline = false
+  async function login(sub: string) {
+    user = sub
+    db.prepare('INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)').run(
+      await hash(user),
+      client,
+      issuer,
+      sub,
+      Date.now() + 3600000,
+    )
+  }
+  const current = (): Profile => JSON.parse(values.get(key)!).profile
+  const requests: { url: string; method: string; body: any; status: number }[] = []
+  let duringWrite: (() => void) | undefined
+  globalThis.fetch = async (url, init) => {
+    if (offline) throw Error('offline')
+    const headers = new Headers(init?.headers)
+    headers.set('origin', origin)
+    if (user) headers.set('cookie', '__Host-sprout-session=' + user)
+    const req = new Request(origin + url, { ...init, headers })
+    const res = await account(req, env as never)
+    requests.push({
+      url: String(url),
+      method: req.method,
+      body: init?.body ? JSON.parse(String(init.body)) : null,
+      status: res.status,
+    })
+    if (req.method === 'PATCH' && duringWrite) {
+      const next = duringWrite
+      duringWrite = undefined
+      next()
+    }
+    return res
+  }
+  const { init, sync, edit, logout } = await import('../src/store.ts')
+  await init(async () => ({
+    read: async () => storage.getItem(key) ?? undefined,
+    write: async (text) => storage.setItem(key, text),
+    subscribe: () => {},
+  }))
+  edit({ name: 'Mira', avatar: 3, study: { board: lesson } })
   await sync()
-  assert.equal(writes, 0)
-  user = 'A'
+  assert.ok(!current().key)
+  assert.equal(requests.filter((r) => r.method !== 'GET').length, 0)
+  await login('A')
   await sync()
-  const a = cloud.get('A')!
-  assert.equal(a.data.name, 'Mira renamed')
+  const a = current()
+  assert.equal(a.rev, 1)
+  assert.equal(a.data.name, 'Mira')
   assert.equal(a.data.avatar, 3)
-  assert.ok(a.data.study.board)
-  assert.ok(!a.data.study.center)
-  assert.equal(writes, 1)
+  assert.deepEqual(requests.at(-1)!.body, [{ kind: 'study', id: 'board', value: lesson }])
+  profiles.set('A', { name: 'New nickname', avatar: 5 })
+  requests.length = 0
   await sync()
-  assert.equal(writes, 1)
-  display = { name: 'New nickname', avatar: 5 }
-  await sync()
-  assert.equal(current().data.name, display.name)
-  assert.equal(current().data.avatar, 5)
-  assert.equal(writes, 1)
-  a.rev++
-  a.data.study['x-board'] = lesson
+  assert.equal(current().data.name, 'New nickname')
+  assert.deepEqual(
+    requests.map((r) => r.url),
+    ['/api/account'],
+  )
+  await push(binding as never, a.key!, 1, [{ kind: 'study', id: 'x-board', value: lesson }])
   edit({ study: { ...current().data.study, center: lesson } })
   await sync(false)
-  assert.equal(writes, 2)
-  assert.deepEqual(Object.keys(cloud.get('A')!.data.study).sort(), ['board', 'center', 'x-board'])
+  assert.ok(requests.some((r) => r.status === 409))
+  assert.ok(requests.some((r) => r.url === '/api/save?since=1'))
+  assert.deepEqual(Object.keys(current().data.study).sort(), ['board', 'center', 'x-board'])
+  assert.deepEqual(requests.at(-1)!.body, [{ kind: 'study', id: 'center', value: lesson }])
+  const m = {
+    id: uid(),
+    moves: ['e4'],
+    start: 2,
+    time: 2,
+    level: 0,
+    side: 'w' as const,
+    resigned: false,
+  }
+  edit({ games: [m] })
+  duringWrite = () => edit({ games: [{ ...m, time: 3, moves: ['e4', 'e5'] }] })
+  await sync(false)
+  assert.equal(current().pending?.length, 0)
+  assert.equal(requests.at(-1)!.body.length, 1)
+  assert.deepEqual(requests.at(-1)!.body[0].value.moves, ['e4', 'e5'])
+  assert.equal(db.prepare('SELECT moves FROM games').get()!.moves, '["e4","e5"]')
   offline = true
-  edit({ board: 4, edited: Date.now() + 100 })
+  edit({ board: 4, edited: 10 })
   await assert.rejects(logout())
-  assert.ok(current().dirty)
+  assert.deepEqual(current().pending, ['settings'])
   offline = false
-  user = 'B'
+  await login('B')
   await sync()
-  assert.equal(current().key, 'B')
+  assert.notEqual(current().key, a.key)
   assert.deepEqual(current().data.study, {})
-  assert.equal(cloud.get('B')!.data.name, 'Yahaha B')
+  assert.equal(current().data.name, 'Yahaha B')
   await logout()
   assert.ok(!current().key)
-  assert.equal(current().data.name, '小棋手')
   edit({ study: { river: lesson } })
-  user = 'A'
+  await login('A')
   await sync()
-  assert.equal(current().data.name, display.name)
+  assert.equal(current().data.name, 'New nickname')
   assert.equal(current().data.board, 4)
   assert.equal(current().data.player, a.data.player)
-  assert.deepEqual(Object.keys(cloud.get('A')!.data.study).sort(), [
-    'board',
-    'center',
-    'river',
-    'x-board',
-  ])
-  const id = current().id
-  const backup = fresh('Backup')
-  backup.data.study.more = lesson
-  importData(backup.data, id)
-  assert.equal(current().id, id)
-  assert.ok(current().data.study.board && current().data.study.more)
+  assert.deepEqual(Object.keys(current().data.study).sort(), ['board', 'center', 'river', 'x-board'])
   await logout()
   assert.deepEqual(current().data.study, {})
-  user = 'B'
+  await login('B')
   await sync()
   assert.equal(current().data.name, 'Yahaha B')
-  assert.equal(cloud.size, 2)
+  assert.equal(current().data.games.length, 0)
   user = ''
   await sync()
   assert.ok(!current().key)

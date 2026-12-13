@@ -27,9 +27,8 @@ export type Profile = {
   id: string
   data: Save
   key?: string
-  link?: string
   rev?: number
-  dirty?: boolean
+  pending?: string[]
 }
 export const uid = () => crypto.randomUUID()
 export const fresh = (name: string, avatar = 0): Profile => ({
@@ -42,54 +41,59 @@ const moves = (a: unknown, n: number) =>
   Array.isArray(a) &&
   a.length <= n &&
   a.every((m) => typeof m === 'string' && /^[a-i0-9xKQRBNPO=+#-]{1,12}$/.test(m))
+export const validPlayer = (id: unknown): id is string =>
+  typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)
+export function validProgress(k: string, p: Progress) {
+  return (
+    !!p &&
+    k !== 'constructor' &&
+    /^[a-z][a-z0-9-]{0,35}$/.test(k) &&
+    integer(p.time) &&
+    integer(p.done) &&
+    integer(p.errors) &&
+    moves(p.line, 32) &&
+    (/^[cx]b-/.test(k)
+      ? integer(p.ply, 3000) && p.errors === 0 && p.line.length === 0
+      : p.ply === undefined)
+  )
+}
+export function validGame(g: Match) {
+  return (
+    !!g &&
+    validPlayer(g.id) &&
+    (g.x === undefined || typeof g.x === 'boolean') &&
+    (g.roomPlayer === undefined || (g.room === true && validPlayer(g.roomPlayer))) &&
+    (g.record === undefined || typeof g.record === 'boolean') &&
+    (g.room === undefined || typeof g.room === 'boolean') &&
+    !(g.record && g.room) &&
+    (g.winner === undefined || g.winner === '' || ['w', 'b', 'draw'].includes(g.winner)) &&
+    integer(g.time) &&
+    integer(g.start) &&
+    integer(g.level, 4) &&
+    (g.side === 'b' || g.side === 'w') &&
+    typeof g.resigned === 'boolean' &&
+    moves(g.moves, 3000)
+  )
+}
+export function validSettings(v: Pick<Save, 'board' | 'pieces' | 'edited'>) {
+  return !!v && integer(v.board, 4) && integer(v.pieces, 2) && integer(v.edited)
+}
 export function valid(x: unknown): x is Save {
   if (!x || typeof x !== 'object') return false
   const v = x as Save
   return (
-    typeof v.player === 'string' &&
-    /^[a-f0-9-]{36}$/.test(v.player) &&
+    validPlayer(v.player) &&
     typeof v.name === 'string' &&
     !!v.name.trim() &&
     v.name.length <= 32 &&
     integer(v.avatar, 5) &&
-    integer(v.board, 4) &&
-    integer(v.pieces, 2) &&
-    integer(v.edited) &&
+    validSettings(v) &&
     !!v.study &&
     typeof v.study === 'object' &&
     !Array.isArray(v.study) &&
-    Object.keys(v.study).length <= 1200 &&
-    Object.entries(v.study).every(
-      ([k, p]) =>
-        /^[a-z][a-z0-9-]{0,35}$/.test(k) &&
-        Object.hasOwn(p ?? {}, 'line') &&
-        integer(p.time) &&
-        integer(p.done) &&
-        integer(p.errors) &&
-        (p.ply === undefined || integer(p.ply, 3000)) &&
-        moves(p.line, 32),
-    ) &&
+    Object.entries(v.study).every(([k, p]) => validProgress(k, p)) &&
     Array.isArray(v.games) &&
-    v.games.every(
-      (g) =>
-        g &&
-        (g.x === undefined || typeof g.x === 'boolean') &&
-        (g.roomPlayer === undefined ||
-          (g.room === true &&
-            typeof g.roomPlayer === 'string' &&
-            /^[a-f0-9-]{36}$/.test(g.roomPlayer))) &&
-        (g.record === undefined || typeof g.record === 'boolean') &&
-        (g.room === undefined || typeof g.room === 'boolean') &&
-        (!g.winner || ['w', 'b', 'draw'].includes(g.winner)) &&
-        typeof g.id === 'string' &&
-        /^[0-9a-f-]{36}$/.test(g.id) &&
-        integer(g.time) &&
-        integer(g.start) &&
-        integer(g.level, 4) &&
-        (g.side === 'b' || g.side === 'w') &&
-        typeof g.resigned === 'boolean' &&
-        moves(g.moves, 3000),
-    ) &&
+    v.games.every(validGame) &&
     new Set(v.games.map((g) => g.id)).size === v.games.length
   )
 }

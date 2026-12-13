@@ -1,3 +1,4 @@
+import { database } from './database.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { generateKeyPair, exportJWK, SignJWT } from 'jose'
@@ -8,9 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 test('worker login, PKCE, signed identity, single account sync and logout', async (t) => {
-  const db = new DatabaseSync(':memory:')
-  for (const f of ['0001_saves', '0002_account', '0003_oidc_transactions', '0004_session_identity'])
-    db.exec(readFileSync('migrations/' + f + '.sql', 'utf8'))
+  const { db, binding } = database()
   const profiles = new Map<string, { name: string; avatar: number }>()
   const env = {
     PROFILES: {
@@ -26,21 +25,7 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
       },
     },
     CREATE_LIMIT: { limit: () => ({ success: true }) },
-    DB: {
-      prepare(s: string) {
-        const stmt = db.prepare(s)
-        return {
-          bind(...args: any[]) {
-            return {
-              run: () => ({ meta: stmt.run(...args) }),
-              first: () => stmt.get(...args),
-              all: () => ({ results: stmt.all(...args) }),
-            }
-          },
-        }
-      },
-      batch: (stmts: any[]) => stmts.map((s) => s.run()),
-    },
+    DB: binding,
   }
   const { publicKey, privateKey } = await generateKeyPair('ES256')
   const badKey = await generateKeyPair('ES256')
@@ -158,53 +143,59 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
     (await account(new Request(host + '/api/account', { headers: { cookie } }), env as never)).json()
   const user = await get()
   assert.equal(user.name, 'Test display')
-  assert.equal(user.id, undefined)
+  assert.equal(user.player, undefined)
   assert.equal((await get(sid, 'https://other.yahaha.net')).logged, false)
-  const data = fresh('Account').data
-  const save = (method: string, id = '', rev = 1, cookie = sid, ref = user.ref, site = origin) =>
+  const { player, name, avatar } = fresh('Account').data
+  const save = (
+    method: string,
+    body: unknown = { player, name, avatar },
+    ref = user.ref,
+    cookie = sid,
+    site = origin,
+    rev = 0,
+  ) =>
     account(
-      new Request(origin + '/api/save', {
+      new Request(origin + '/api/save?since=0', {
         method,
         headers: {
           cookie,
           origin: site,
           'Content-Type': 'application/json',
-          'X-Profile': id,
           'X-Account': ref,
           'If-Match': String(rev),
         },
-        body: method === 'GET' ? undefined : JSON.stringify(data),
+        body: method === 'GET' ? undefined : JSON.stringify(body),
       }),
       env as never,
     )
-  for (const method of ['POST', 'GET', 'PUT', 'DELETE']) {
-    assert.equal((await save(method, '', 1, '')).status, 401)
-  }
-  assert.equal((await save('POST', '', 1, sid, user.ref, 'https://other.yahaha.net')).status, 403)
-  assert.equal((await save('POST', '', 1, sid, 'stale')).status, 401)
+  for (const method of ['POST', 'GET', 'PATCH', 'DELETE'])
+    assert.equal((await save(method, undefined, user.ref, '')).status, 401)
+  assert.equal((await save('POST', undefined, user.ref, sid, 'https://other.example.test')).status, 403)
+  assert.equal((await save('POST', undefined, 'stale')).status, 401)
   const created = await Promise.all([save('POST'), save('POST')])
   assert.deepEqual(created.map((r) => r.status).sort(), [201, 409])
-  assert.equal(db.prepare('SELECT count(*) AS n FROM saves').get()!.n, 1)
-  assert.equal(db.prepare('SELECT count(*) AS n FROM links').get()!.n, 1)
-  const { id, rev, archives } = await get()
-  assert.ok(id)
-  assert.equal(rev, 1)
-  assert.deepEqual(archives, [])
-  const { name, avatar, ...progress } = data
-  assert.deepEqual((await (await save('GET', id)).json()).data, progress)
+  assert.equal((await get()).player, player)
   assert.equal((await get()).name, name)
   profiles.set('abc', { name: 'Shared display', avatar: 4 })
   assert.equal((await get()).avatar, 4)
-  assert.equal((await save('PUT', id)).status, 200)
-  assert.equal((await save('PUT', id)).status, 409)
-  assert.equal((await save('DELETE', id)).status, 405)
-  assert.equal((await get()).rev, 2)
+  const patch = [{ kind: 'study', id: 'board', value: { time: 2, done: 1, line: [], errors: 0 } }]
+  assert.equal((await save('PATCH', patch)).status, 200)
+  assert.equal((await save('PATCH', patch)).status, 409)
+  for (const body of [
+    [],
+    [...patch, ...patch],
+    {},
+    { name: 'oops' },
+    [null],
+    [{ kind: 'settings', value: { board: 9 } }],
+    Array(21).fill(patch[0]),
+  ])
+    assert.equal((await save('PATCH', body)).status, 400)
+  assert.equal((await save('PATCH', 'a'.repeat(131073))).status, 413)
+  assert.equal((await save('PUT')).status, 405)
+  assert.equal((await get()).rev, 1)
   assert.equal((await get()).name, 'Shared display')
-  assert.deepEqual(JSON.parse(String(db.prepare('SELECT payload FROM saves').get()!.payload)), progress)
-  assert.equal(
-    db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('sessions') WHERE name='name'").get()!.n,
-    0,
-  )
+  assert.deepEqual(await (await save('GET')).json(), { rev: 1, changes: patch })
   for (const path of ['bind', 'unbind']) {
     assert.equal(
       (
@@ -219,31 +210,20 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
       404,
     )
   }
-  db.prepare('INSERT INTO saves(digest,payload,updated) VALUES(?,?,?)').run(
-    'old',
-    JSON.stringify(fresh('Earlier').data),
-    1,
-  )
-  db.prepare('INSERT INTO links VALUES(?,?,?,?)').run('earlier', issuer, 'abc', 'old')
-  assert.equal((await get()).id, id)
-  assert.equal((await get()).archives[0].name, 'Earlier')
-  assert.equal((await save('GET', 'earlier')).status, 200)
-  assert.equal((await save('PUT', 'earlier')).status, 409)
   db.exec("UPDATE sessions SET subject='other'")
-  assert.equal((await get()).id, undefined)
-  assert.equal((await save('POST')).status, 401)
+  assert.equal((await get()).player, undefined)
   const other = (await get()).ref
-  assert.equal((await save('GET', id, 1, sid, other)).status, 404)
-  assert.equal((await save('GET', 'earlier', 1, sid, other)).status, 404)
-  assert.equal((await save('PUT', id, 2, sid, other)).status, 409)
-  assert.equal((await save('POST', '', 1, sid, other)).status, 201)
-  assert.notEqual((await get()).id, id)
+  assert.equal((await save('GET')).status, 401)
+  assert.equal((await save('PATCH', patch)).status, 401)
+  assert.deepEqual(await (await save('GET', undefined, other)).json(), { rev: 0, changes: [] })
+  assert.equal((await save('POST', undefined, other)).status, 201)
+  assert.equal((await get()).rev, 0)
   await account(
     new Request(origin + '/api/account/logout', { method: 'POST', headers: { cookie: sid, origin } }),
     env as never,
   )
   assert.equal((await get()).logged, false)
-  assert.equal((await save('GET', id)).status, 401)
+  assert.equal((await save('GET')).status, 401)
 })
 
 test('the profile migration keeps existing sessions and saves intact', (t) => {

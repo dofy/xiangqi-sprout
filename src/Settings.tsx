@@ -11,32 +11,17 @@ import {
   Moon,
   CloudCheck,
   HardDrive,
-  Archive,
   ArrowLeft,
   LogIn,
   LogOut,
   ExternalLink,
-  Download,
-  FileUp,
   RefreshCw,
   X,
   Pencil,
   Trash2,
-  ChevronDown,
   Volume2,
 } from 'lucide-react'
-import {
-  useStore,
-  edit,
-  setState,
-  importData,
-  sync,
-  logout,
-  download,
-  oldGuests,
-  exportArchive,
-  resetGuest,
-} from './store'
+import { useStore, edit, setState, flushLocal, sync, logout, resetGuest } from './store'
 import { palettes, skins, sound } from './Board'
 import { xiang } from './variant'
 import { Disc } from './XBoard'
@@ -53,7 +38,7 @@ export function Avatar({ i }: { i: number }) {
   )
 }
 export function Settings({ type, close }: { type: string; close: () => void }) {
-  const { profile, volume, muted, reverse, status, syncing, account } = useStore()
+  const { profile, volume, muted, reverse, status, syncing, account, warning } = useStore()
   const d = profile.data
   const gameCount = d.games.filter((g) => !!g.x === xiang).length
   const [mode, page] = useState(type)
@@ -61,8 +46,6 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const [emoji, choose] = useState(d.avatar)
   const [busy, wait] = useState(false)
   const [error, feedback] = useState('')
-  const [backups, toggleBackups] = useState(false)
-  const backupFile = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
@@ -244,8 +227,8 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
             </label>
             <small>
               {tr(
-                '皮肤跟随存档。音量与默认视角仅保存在本机，视角在下次进入棋盘时生效。',
-                'Themes follow your profile. Volume and orientation stay on this device. Orientation applies next time you open a board.',
+                '登录后两站共用棋盘和棋子皮肤。语言、深浅色、音量和视角由本浏览器为本站单独保存。',
+                'Board and piece styles sync across both sites after sign-in. Language, appearance, sound and orientation stay in this browser for this site.',
               )}
             </small>
           </>
@@ -288,7 +271,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       {status ||
                         (syncing
                           ? tr('正在同步…', 'Syncing…')
-                          : profile.dirty
+                          : profile.pending?.length
                             ? tr('等待上传', 'Waiting to upload')
                             : tr('已同步至 Yahaha', 'Synced with Yahaha'))}
                     </small>
@@ -312,10 +295,11 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               <>
                 <p className="local-note">
                   <HardDrive aria-hidden="true" />
-                  {tr(
-                    '进度和棋局只保存在本机。登录后会自动合并到你的 Yahaha 账号，两个棋站都能继续学习。',
-                    'Your progress and games stay on this device. Sign in to merge them with your Yahaha account and sync across both sites.',
-                  )}
+                  {warning ||
+                    tr(
+                      '游客进度和棋局仅在本机加密保存。登录后自动合并到你的 Yahaha 账号。',
+                      'Guest progress and games are encrypted on this device. Sign in to merge them into your Yahaha account.',
+                    )}
                 </p>
                 {location.hash === '#auth-unavailable' && (
                   <small>
@@ -339,99 +323,39 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     {tr('重试', 'Retry')}
                   </button>
                 )}
-                <a className="primary sign-in" href="/auth/login">
+                <a
+                  className="primary sign-in"
+                  href="/auth/login"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                    e.preventDefault()
+                    void task(async () => {
+                      await flushLocal()
+                      location.assign('/auth/login')
+                    })
+                  }}
+                >
                   <LogIn />
                   {tr('使用 Yahaha 登录或注册', 'Sign in with Yahaha')}
                 </a>
               </>
             )}
-            <button
-              className="backup-toggle"
-              aria-expanded={backups}
-              onClick={() => toggleBackups(!backups)}
-            >
-              <Archive />
-              {tr('数据备份', 'Backups')}
-              <ChevronDown className="push" />
-            </button>
-            {backups && (
-              <div className="stack backup-content">
-                <div className="backup-actions">
-                  <button onClick={() => download('chess-sprout.json', JSON.stringify(d))}>
-                    <Download />
-                    {tr('导出备份', 'Export backup')}
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => backupFile.current?.click()}>
-                    <FileUp />
-                    {tr('导入备份', 'Import backup')}
-                  </button>
-                  <input
-                    hidden
-                    ref={backupFile}
-                    type="file"
-                    accept=".json"
-                    disabled={busy}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      e.target.value = ''
-                      if (file)
-                        void task(async () => {
-                          if (file.size > 3000000) throw Error(tr('文件过大', 'File too large'))
-                          const data = JSON.parse(await file.text())
-                          importData(data, profile.id)
-                          location.hash = 'home'
-                          close()
-                        })
-                    }}
-                  />
-                </div>
-                <small>
-                  {tr(
-                    '导入会将进度和棋局合并到当前棋手。备份包含对局身份，请妥善保管。',
-                    'Import merges progress and games into this profile. Keep backups private. They include room identities.',
-                  )}
-                </small>
-                {oldGuests().map((p) => (
-                  <button
-                    key={p.id}
-                    className="link"
-                    onClick={() => download('sprout-local.json', JSON.stringify(p.data))}
-                  >
-                    <Download />
-                    {tr('导出旧本机备份 · ', 'Export older local save · ')}
-                    {p.data.name}
-                  </button>
-                ))}
-                {account?.archives.map((a) => (
-                  <button
-                    key={a.id}
-                    className="link"
-                    disabled={busy}
-                    onClick={() => void task(() => exportArchive(a.id))}
-                  >
-                    <Download />
-                    {tr('导出旧云端备份 · ', 'Export older cloud save · ')}
-                    {a.name}
-                  </button>
-                ))}
-                {!account && (
-                  <ConfirmButton
-                    className="danger"
-                    label={tr('清空本机进度', 'Clear local progress')}
-                    message={tr(
-                      '清空本机棋手、进度和棋局？此操作无法撤销。',
-                      'Clear your local player, progress and games? This cannot be undone.',
-                    )}
-                    onConfirm={() => {
-                      resetGuest()
-                      location.hash = 'home'
-                      close()
-                    }}
-                  >
-                    <Trash2 />
-                  </ConfirmButton>
+            {!account && (
+              <ConfirmButton
+                className="danger"
+                label={tr('清空本机进度', 'Clear local progress')}
+                message={tr(
+                  '清空本机棋手、进度和棋局？此操作无法撤销。',
+                  'Clear your local player, progress and games? This cannot be undone.',
                 )}
-              </div>
+                onConfirm={() => {
+                  resetGuest()
+                  location.hash = 'home'
+                  close()
+                }}
+              >
+                <Trash2 />
+              </ConfirmButton>
             )}
             {account && (
               <>
@@ -482,7 +406,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               className="primary"
               disabled={!name.trim()}
               onClick={() => {
-                style({ name: name.trim(), avatar: emoji })
+                edit({ name: name.trim(), avatar: emoji })
                 back()
               }}
             >

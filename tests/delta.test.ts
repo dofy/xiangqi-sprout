@@ -1,0 +1,127 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { database } from './database.ts'
+import { pull, push } from '../worker/records.ts'
+import {
+  acknowledge,
+  applyPage,
+  modified,
+  nextBatch,
+  maxBatchBytes,
+  pageSize,
+  type Change,
+} from '../src/changes.ts'
+import { fresh, uid, type Match, type Profile } from '../src/model.ts'
+import { createKey, encrypt, decrypt } from '../src/vault.ts'
+
+function game(): Match {
+  return { id: uid(), x: false, start: 2, time: 3, level: 1, side: 'w', resigned: false, moves: ['e4'] }
+}
+const lesson = { time: 5, line: [], errors: 2, done: 4 }
+test('one changed row per logical record, indexed pulls, stale writes are atomic and owners isolated', async (t) => {
+  const { db, binding } = database()
+  t.after(() => db.close())
+  db.exec("INSERT INTO player_profiles VALUES('a','A',0),('b','B',0)")
+  const g = game()
+  const batch: Change[] = [
+    { kind: 'settings', value: { board: 1, pieces: 2, edited: 3 } },
+    { kind: 'study', id: 'board', value: lesson },
+    { kind: 'study', id: 'cb-opera', value: { ...lesson, ply: 2, errors: 0 } },
+    { kind: 'game', value: g },
+  ]
+  const sql = binding as never
+  assert.equal(await push(sql, 'a', 0, batch), 4)
+  assert.deepEqual(await pull(sql, 'a', 0), { rev: 4, changes: batch })
+  assert.equal(db.prepare('SELECT errors FROM training_stats').get()!.errors, 2)
+  assert.deepEqual(await pull(sql, 'b', 0), { rev: 0, changes: [] })
+  const move: Change = { kind: 'game', value: { ...g, moves: ['e4', 'e5'], time: 6 } }
+  assert.equal(await push(sql, 'a', 4, [move]), 5)
+  assert.deepEqual(await pull(sql, 'a', 4), { rev: 5, changes: [move] })
+  assert.equal(db.prepare('SELECT rev FROM lesson_progress').get()!.rev, 2)
+  assert.equal(db.prepare('SELECT rev FROM player_settings').get()!.rev, 1)
+  assert.equal(db.prepare('SELECT rev FROM book_progress').get()!.rev, 3)
+  assert.equal(
+    await push(sql, 'a', 4, [batch[0], { kind: 'study', id: 'x-board', value: lesson }]),
+    null,
+  )
+  assert.equal(db.prepare('SELECT count(*) n FROM training_stats').get()!.n, 1)
+  assert.equal(db.prepare('SELECT rev FROM player_settings').get()!.rev, 1)
+  assert.deepEqual(await pull(sql, 'a', 5), { rev: 5, changes: [] })
+  db.exec("CREATE TRIGGER fail BEFORE INSERT ON games BEGIN SELECT RAISE(ABORT,'rollback'); END")
+  await assert.rejects(push(sql, 'a', 5, batch), /rollback/)
+  assert.equal(db.prepare('SELECT rev FROM player_settings').get()!.rev, 1)
+  assert.equal(db.prepare("SELECT revision FROM player_profiles WHERE owner='a'").get()!.revision, 5)
+})
+
+test('large saves transfer in bounded batches and resume from a cursor with revision gaps', async (t) => {
+  const { db, binding } = database()
+  t.after(() => db.close())
+  db.exec("INSERT INTO player_profiles VALUES('a','A',0)")
+  const sql = binding as never
+  let p: Profile = { ...fresh('player'), rev: 0 }
+  const data = {
+    ...p.data,
+    games: Array.from({ length: 48 }, () => ({ ...game(), moves: Array(1800).fill('e4') })),
+  }
+  assert.ok(JSON.stringify(data).length > 256 * 1024)
+  p = { ...p, data, pending: modified(p.data, data) }
+  while (p.pending!.length) {
+    const changes = nextBatch(p)
+    assert.ok(changes.length <= pageSize)
+    assert.ok(Buffer.byteLength(JSON.stringify(changes)) <= maxBatchBytes)
+    p = acknowledge(p, changes, (await push(sql, 'a', p.rev!, changes))!)
+  }
+  assert.equal(p.rev, 48)
+  await push(sql, 'a', 48, [{ kind: 'game', value: { ...data.games[0], moves: [] } }])
+  let q: Profile = { ...fresh('second'), rev: 0 }
+  while (q.rev! < 49) {
+    const page = await pull(sql, 'a', q.rev!)
+    assert.ok(page.rev > q.rev! && page.changes.length <= pageSize)
+    q = applyPage(q, page.changes, page.rev)
+  }
+  assert.equal(q.data.games.length, 48)
+  assert.equal(q.data.games.find((g) => g.id === data.games[0].id)!.moves.length, 0)
+  assert.deepEqual(q.pending, [])
+})
+
+test('in-flight edits survive acknowledgement, concurrent branches and completions survive a pull', () => {
+  let p = fresh('player')
+  const g = game()
+  const initial = { ...p.data, study: { board: lesson }, games: [g] }
+  p = { ...p, pending: modified(p.data, initial), data: initial }
+  const sent = nextBatch(p)
+  const data = {
+    ...p.data,
+    study: { board: { ...lesson, time: 10, errors: 7 } },
+    games: [{ ...g, moves: ['e4', 'e5'] }],
+  }
+  p = acknowledge({ ...p, data }, sent, 2)
+  assert.equal(p.pending!.length, 2)
+  p = applyPage(
+    p,
+    [
+      { kind: 'study', id: 'board', value: { ...lesson, time: 8, done: 8 } },
+      { kind: 'game', value: { ...g, moves: ['d4'] } },
+    ],
+    4,
+  )
+  assert.equal(p.data.games.length, 2)
+  assert.equal(p.data.study.board.errors, 7)
+  assert.equal(p.data.study.board.done, 8)
+  assert.equal(p.pending!.length, 3)
+})
+
+test('local encryption uses a non-exportable key and fresh IV, rejects wrong keys and tampering', async () => {
+  const key = await createKey()
+  const data = JSON.stringify(fresh('Guest').data)
+  const a = await encrypt(key, data),
+    b = await encrypt(key, data)
+  assert.equal(key.extractable, false)
+  await assert.rejects(crypto.subtle.exportKey('raw', key))
+  assert.notDeepEqual(a.iv, b.iv)
+  assert.notDeepEqual(a.ciphertext, b.ciphertext)
+  assert.equal(await decrypt(key, a), data)
+  await assert.rejects(decrypt(await createKey(), a))
+  new Uint8Array(a.ciphertext)[0] ^= 1
+  await assert.rejects(decrypt(key, a))
+})

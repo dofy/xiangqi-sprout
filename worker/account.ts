@@ -1,5 +1,7 @@
 import { hash, origin, owner, signOut, issuer } from './auth.ts'
-import { valid } from '../src/model.ts'
+import { validPlayer } from '../src/model.ts'
+import { keyOf, validChange, maxBatchBytes, pageSize } from '../src/changes.ts'
+import { pull, push } from './records.ts'
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, {
@@ -10,7 +12,7 @@ const json = (body: unknown, status = 200) =>
 async function read(request: Request) {
   const reader = request.body?.getReader()
   if (!reader) return null
-  const buf = new Uint8Array(256 * 1024)
+  const buf = new Uint8Array(maxBatchBytes)
   let n = 0
   for (;;) {
     const { done, value } = await reader.read()
@@ -28,11 +30,6 @@ async function read(request: Request) {
     return null
   }
 }
-
-// The newest legacy save stays primary. Older links are read-only archives.
-// A stable tie-breaker and monotonic timestamps keep both Workers on the same save.
-const owned = `FROM links l JOIN saves s ON s.digest=l.digest
-  WHERE l.issuer=? AND l.subject=? ORDER BY s.updated DESC,l.id ASC`
 
 type Display = { name: string; avatar: number }
 async function display(env: Env, subject: string, initial?: Display) {
@@ -54,92 +51,61 @@ export async function account(req: Request, env: Env) {
   const inspect = pathname === '/api/account' && method === 'GET'
   if (!u) return inspect ? json({ logged: false }) : json({}, 401)
   if (u.issuer !== issuer) return json({}, 401)
-  const identity = [u.issuer, u.subject]
-  const ref = await hash(JSON.stringify(identity))
+  const ref = await hash(JSON.stringify([u.issuer, u.subject]))
   if (inspect) {
-    const { results } = await env.DB.prepare(
-      `SELECT l.id,s.revision AS rev,json_extract(s.payload,'$.name') AS name,json_extract(s.payload,'$.avatar') AS avatar ${owned} LIMIT 50`,
-    )
-      .bind(...identity)
-      .all<{ id: string; rev: number; name: string | null; avatar: number | null }>()
-    const [primary, ...archives] = results
-    const profile = await display(env, u.subject)
-    const legacy = primary?.name != null && primary.avatar != null
-    // The first signed-in write upgrades the old active save. Archives are untouched.
-    const source = legacy && !profile.initialized ? primary : profile
-    return json({
-      logged: true,
-      ref,
-      name: source.name,
-      avatar: source.avatar,
-      initialized: profile.initialized,
-      legacy,
-      id: primary?.id,
-      rev: primary?.rev,
-      archives,
-    })
+    const [profile, player] = await Promise.all([
+      display(env, u.subject),
+      env.DB.prepare('SELECT player,revision AS rev FROM player_profiles WHERE owner=?')
+        .bind(ref)
+        .first<{ player: string; rev: number }>(),
+    ])
+    return json({ logged: true, ref, ...profile, ...player })
   }
   if (pathname !== '/api/save') return json({}, 404)
-  // The session authorizes the request. The account reference prevents a delayed
-  // upload from following a changed cookie into a different account.
+  // Do not follow an old tab's queued changes into a different user's session.
   if (req.headers.get('X-Account') !== ref) return json({}, 401)
-  const id = req.headers.get('X-Profile')
   if (method === 'GET') {
-    if (!id) return json({}, 400)
-    const row = await env.DB.prepare(
-      'SELECT s.payload,s.revision FROM saves s JOIN links l ON s.digest=l.digest WHERE l.issuer=? AND l.subject=? AND l.id=?',
-    )
-      .bind(...identity, id)
-      .first<{ payload: string; revision: number }>()
-    return row ? json({ data: JSON.parse(row.payload), rev: row.revision }) : json({}, 404)
+    const since = new URL(req.url).searchParams.get('since')
+    if (!since || !/^\d+$/.test(since) || !Number.isSafeInteger(Number(since))) return json({}, 400)
+    return json(await pull(env.DB, ref, Number(since)))
   }
-  if (method !== 'POST' && method !== 'PUT') return json({}, 405)
+  if (method !== 'POST' && method !== 'PATCH') return json({}, 405)
   if (!req.headers.get('Content-Type')?.startsWith('application/json')) return json({}, 415)
-  const data = await read(req)
-  if (data === null) return json({}, 413)
-  if (!valid(data)) return json({}, 400)
-  const { name, avatar, ...progress } = data
-  const payload = JSON.stringify(progress)
-  const now = Date.now()
+  const body = await read(req)
+  if (body === null) return json({}, 413)
   if (method === 'POST') {
+    if (
+      !validPlayer(body?.player) ||
+      typeof body.name !== 'string' ||
+      !body.name.trim() ||
+      body.name.length > 32 ||
+      !Number.isInteger(body.avatar) ||
+      body.avatar < 0 ||
+      body.avatar > 5 ||
+      Object.keys(body).length !== 3
+    )
+      return json({}, 400)
     if (!(await env.CREATE_LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || 'dev' })).success)
       return json({}, 429)
-    const profile = await display(env, u.subject, { name, avatar })
-    const link = crypto.randomUUID()
-    const digest = await hash(crypto.randomUUID())
-    // Both statements run in one D1 transaction, even for simultaneous first
-    // sign-ins on the two sites. The losing request reloads and merges.
-    const [created] = await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO saves(digest,payload,updated)
-        SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM links WHERE issuer=? AND subject=?)`,
-      ).bind(digest, payload, now, ...identity),
-      env.DB.prepare(
-        `INSERT INTO links(id,issuer,subject,digest)
-        SELECT ?,?,?,digest FROM saves WHERE digest=?`,
-      ).bind(link, ...identity, digest),
-    ])
-    return created.meta.changes ? json({ id: link, rev: 1, profile }, 201) : json({}, 409)
+    const profile = await display(env, u.subject, { name: body.name, avatar: body.avatar })
+    const result = await env.DB.prepare(
+      'INSERT INTO player_profiles(owner,player) VALUES(?,?) ON CONFLICT(owner) DO NOTHING',
+    )
+      .bind(ref, body.player)
+      .run()
+    return result.meta.changes ? json({ player: body.player, rev: 0, ...profile }, 201) : json({}, 409)
   }
-  const rev = Number(req.headers.get('If-Match'))
-  if (!id || !Number.isSafeInteger(rev) || rev < 1) return json({}, 400)
-  const previous = await env.DB.prepare(
-    `SELECT l.id, s.revision, json_extract(s.payload,'$.name') AS name,
-      json_extract(s.payload,'$.avatar') AS avatar ${owned} LIMIT 1`,
+  const match = req.headers.get('If-Match')
+  if (!match || !/^\d+$/.test(match) || !Number.isSafeInteger(Number(match) + pageSize))
+    return json({}, 400)
+  if (
+    !Array.isArray(body) ||
+    !body.length ||
+    body.length > pageSize ||
+    !body.every(validChange) ||
+    new Set(body.map(keyOf)).size !== body.length
   )
-    .bind(...identity)
-    .first<{ id: string; revision: number; name: string | null; avatar: number | null }>()
-  if (!previous || previous.id !== id || previous.revision !== rev) return json({}, 409)
-  const profile =
-    previous.name != null && previous.avatar != null
-      ? await display(env, u.subject, { name: previous.name, avatar: previous.avatar })
-      : undefined
-  const result = await env.DB.prepare(
-    `UPDATE saves SET revision=revision+1,payload=?,updated=MAX(updated,?)
-     WHERE revision=? AND digest=(SELECT digest FROM links WHERE id=? AND issuer=? AND subject=?)
-     AND digest=(SELECT s.digest ${owned} LIMIT 1)`,
-  )
-    .bind(payload, now, rev, id, ...identity, ...identity)
-    .run()
-  return result.meta.changes ? json({ rev: rev + 1, id, profile }) : json({}, 409)
+    return json({}, 400)
+  const rev = await push(env.DB, ref, Number(match), body)
+  return rev === null ? json({}, 409) : json({ rev })
 }

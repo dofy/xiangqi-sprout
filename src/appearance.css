@@ -360,7 +360,6 @@ input.sprout-slider::-moz-range-thumb {
 }
 .modal .player-card .push,
 .account-status > svg,
-.backup-toggle > svg:first-child,
 .local-note > svg {
   color: var(--primary);
 }
@@ -384,31 +383,4 @@ input.sprout-slider::-moz-range-thumb {
   min-height: 48px;
   text-align: center;
   padding: 10px 12px;
-}
-.backup-toggle {
-  min-height: 46px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-}
-.backup-toggle[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
-}
-.backup-toggle[aria-expanded='true'] .push {
-  transform: rotate(180deg);
-}
-.backup-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
-  gap: 10px;
-}
-.backup-actions button {
-  min-height: 46px;
-  border: 1px solid var(--line);
-}
-.backup-actions button svg {
-  color: var(--primary);
-}
-.backup-content .link {
-  overflow-wrap: anywhere;
 }
