@@ -2,6 +2,7 @@ export type Match = {
   record?: boolean
   x?: boolean
   room?: boolean
+  roomPlayer?: string
   winner?: string
   id: string
   side: 'w' | 'b'
@@ -22,7 +23,14 @@ export type Save = {
   study: Record<string, Progress>
   games: Match[]
 }
-export type Profile = { id: string; data: Save; key?: string; rev?: number; dirty?: boolean }
+export type Profile = {
+  id: string
+  data: Save
+  key?: string
+  link?: string
+  rev?: number
+  dirty?: boolean
+}
 export const uid = () => crypto.randomUUID()
 export const fresh = (name: string, avatar = 0): Profile => ({
   id: uid(),
@@ -66,6 +74,10 @@ export function valid(x: unknown): x is Save {
       (g) =>
         g &&
         (g.x === undefined || typeof g.x === 'boolean') &&
+        (g.roomPlayer === undefined ||
+          (g.room === true &&
+            typeof g.roomPlayer === 'string' &&
+            /^[a-f0-9-]{36}$/.test(g.roomPlayer))) &&
         (g.record === undefined || typeof g.record === 'boolean') &&
         (g.room === undefined || typeof g.room === 'boolean') &&
         (!g.winner || ['w', 'b', 'draw'].includes(g.winner)) &&
@@ -93,7 +105,11 @@ export function merge(local: Save, remote: Save): Save {
         }
       : p
   }
-  const games = [...local.games]
+  // A room seat was derived from the player ID at the time the game started.
+  // Keep that ID per room when guest games join an existing account.
+  const games = local.games.map((g) =>
+    g.room && !g.roomPlayer && local.player !== remote.player ? { ...g, roomPlayer: local.player } : g,
+  )
   for (const g of remote.games) {
     const index = games.findIndex((a) => a.id === g.id)
     if (index === -1) {
@@ -107,5 +123,5 @@ export function merge(local: Save, remote: Save): Save {
       games.push({ ...g, id: uid() })
     } else if (!branches && g.time > a.time) games[index] = g
   }
-  return { ...(local.edited >= remote.edited ? local : remote), study, games }
+  return { ...(local.edited > remote.edited ? local : remote), player: remote.player, study, games }
 }

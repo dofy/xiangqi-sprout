@@ -1,15 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { generateKeyPair, exportJWK, SignJWT } from 'jose'
-import { auth, account, client, issuer, origin, ownedDigest } from '../worker/auth.ts'
+import { auth, client, issuer, origin } from '../worker/auth.ts'
+import { account } from '../worker/account.ts'
+import { fresh } from '../src/model.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-test('worker login, PKCE, signed identity, independent bindings and logout', async (t) => {
+test('worker login, PKCE, signed identity, single account sync and logout', async (t) => {
   const db = new DatabaseSync(':memory:')
   for (const f of ['0001_saves', '0002_account', '0003_oidc_transactions'])
     db.exec(readFileSync('migrations/' + f + '.sql', 'utf8'))
   const env = {
+    CREATE_LIMIT: { limit: () => ({ success: true }) },
     DB: {
       prepare(s: string) {
         const stmt = db.prepare(s)
@@ -137,48 +140,85 @@ test('worker login, PKCE, signed identity, independent bindings and logout', asy
   const session = response.headers.getSetCookie().find((c) => c.includes('sprout-session'))!
   assert.match(session, /Secure; HttpOnly; SameSite=Lax/)
   assert.ok(!session.includes('Domain='))
-  function call(path = '', method = 'GET', host = origin, id = '', player = 'fixture') {
-    return new Request(host + '/api/account' + path, {
-      method,
-      headers: { cookie: session.split(';')[0], origin: host, 'X-Profile': id, 'X-Player': player },
-    })
-  }
-  const list = async (host = origin) =>
-    (await (await account(call('', 'GET', host), env as never)).json()) as {
-      logged: boolean
-      name: string
-      links: { id: string }[]
-    }
-  assert.equal((await list()).name, 'Test display')
-  assert.equal((await list()).links.length, 0)
-  assert.equal((await list('https://other.yahaha.net')).logged, false)
-  for (const d of ['one', 'two']) {
-    db.prepare('INSERT INTO saves(digest,payload,updated) VALUES(?,?,?)').run(
-      d,
-      '{"name":"tester","player":"fixture"}',
-      1,
+  const sid = session.split(';')[0]
+  const get = async (cookie = sid, host = origin) =>
+    (await account(new Request(host + '/api/account', { headers: { cookie } }), env as never)).json()
+  const user = await get()
+  assert.equal(user.name, 'Test display')
+  assert.equal(user.id, undefined)
+  assert.equal((await get(sid, 'https://other.yahaha.net')).logged, false)
+  const data = fresh('Account').data
+  const save = (method: string, id = '', rev = 1, cookie = sid, ref = user.ref, site = origin) =>
+    account(
+      new Request(origin + '/api/save', {
+        method,
+        headers: {
+          cookie,
+          origin: site,
+          'Content-Type': 'application/json',
+          'X-Profile': id,
+          'X-Account': ref,
+          'If-Match': String(rev),
+        },
+        body: method === 'GET' ? undefined : JSON.stringify(data),
+      }),
+      env as never,
     )
+  for (const method of ['POST', 'GET', 'PUT', 'DELETE']) {
+    assert.equal((await save(method, '', 1, '')).status, 401)
+  }
+  assert.equal((await save('POST', '', 1, sid, user.ref, 'https://other.yahaha.net')).status, 403)
+  assert.equal((await save('POST', '', 1, sid, 'stale')).status, 401)
+  const created = await Promise.all([save('POST'), save('POST')])
+  assert.deepEqual(created.map((r) => r.status).sort(), [201, 409])
+  assert.equal(db.prepare('SELECT count(*) AS n FROM saves').get()!.n, 1)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM links').get()!.n, 1)
+  const { id, rev, archives } = await get()
+  assert.ok(id)
+  assert.equal(rev, 1)
+  assert.deepEqual(archives, [])
+  assert.deepEqual((await (await save('GET', id)).json()).data, data)
+  assert.equal((await save('PUT', id)).status, 200)
+  assert.equal((await save('PUT', id)).status, 409)
+  assert.equal((await save('DELETE', id)).status, 405)
+  assert.equal((await get()).rev, 2)
+  for (const path of ['bind', 'unbind']) {
     assert.equal(
-      (await account(call('/bind', 'POST', origin, '', 'wrong'), env as never, d)).status,
-      409,
+      (
+        await account(
+          new Request(origin + '/api/account/' + path, {
+            method: 'POST',
+            headers: { origin, cookie: sid },
+          }),
+          env as never,
+        )
+      ).status,
+      404,
     )
-    assert.equal((await account(call('/bind', 'POST'), env as never, d)).status, 200)
-    assert.equal((await account(call('/bind', 'POST'), env as never, d)).status, 200)
   }
-  assert.equal((await account(call('/bind', 'POST'), env as never, 'no-proof')).status, 409)
-  assert.equal((await account(call('/bind', 'POST'), env as never)).status, 400)
+  db.prepare('INSERT INTO saves(digest,payload,updated) VALUES(?,?,?)').run(
+    'old',
+    JSON.stringify(fresh('Earlier').data),
+    1,
+  )
+  db.prepare('INSERT INTO links VALUES(?,?,?,?)').run('earlier', issuer, 'abc', 'old')
+  assert.equal((await get()).id, id)
+  assert.equal((await get()).archives[0].name, 'Earlier')
+  assert.equal((await save('GET', 'earlier')).status, 200)
+  assert.equal((await save('PUT', 'earlier')).status, 409)
   db.exec("UPDATE sessions SET subject='other'")
-  assert.equal((await account(call('/bind', 'POST'), env as never, 'one')).status, 409)
-  assert.equal((await list()).links.length, 0)
-  db.exec("UPDATE sessions SET subject='abc'")
-  const links = (await list()).links
-  assert.equal(links.length, 2)
-  const first = links[0].id
-  const saved = await ownedDigest(call(), env as never, first)
-  assert.ok(saved)
-  assert.equal((await account(call('/unbind', 'POST', origin, first), env as never)).status, 200)
-  assert.equal(await ownedDigest(call(), env as never, first), undefined)
-  assert.ok(db.prepare('SELECT 1 FROM saves WHERE digest=?').get(saved))
-  await account(call('/logout', 'POST'), env as never)
-  assert.equal((await list()).logged, false)
+  assert.equal((await get()).id, undefined)
+  assert.equal((await save('POST')).status, 401)
+  const other = (await get()).ref
+  assert.equal((await save('GET', id, 1, sid, other)).status, 404)
+  assert.equal((await save('GET', 'earlier', 1, sid, other)).status, 404)
+  assert.equal((await save('PUT', id, 2, sid, other)).status, 409)
+  assert.equal((await save('POST', '', 1, sid, other)).status, 201)
+  assert.notEqual((await get()).id, id)
+  await account(
+    new Request(origin + '/api/account/logout', { method: 'POST', headers: { cookie: sid, origin } }),
+    env as never,
+  )
+  assert.equal((await get()).logged, false)
+  assert.equal((await save('GET', id)).status, 401)
 })

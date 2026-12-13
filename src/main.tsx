@@ -132,7 +132,7 @@ function App() {
             </button>
             <button
               className="profile"
-              aria-label={tr('学习存档', 'Player profiles')}
+              aria-label={tr('我的棋手', 'My profile')}
               onClick={() => page('users')}
             >
               <Avatar i={d.avatar} />
@@ -145,7 +145,7 @@ function App() {
       </header>
       {warning && <div className="warn wrap">{warning}</div>}
       {status && !syncing && (
-        <button className="warn wrap" onClick={() => page('cloud')}>
+        <button className="warn wrap" onClick={() => page('users')}>
           {status} {tr('· 查看同步', '· View sync')}
         </button>
       )}
@@ -200,6 +200,7 @@ function App() {
       </footer>
       {mode && (
         <Settings
+          key={profile.id}
           type={mode}
           close={() => {
             page('')

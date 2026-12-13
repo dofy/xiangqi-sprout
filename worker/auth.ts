@@ -200,7 +200,7 @@ export async function auth(req: Request, env: Env) {
   }
 }
 type Owner = { issuer: string; subject: string; name: string }
-async function owner(req: Request, env: Env) {
+export async function owner(req: Request, env: Env) {
   const sid = current(req, sessionCookie)
   if (!sid || new URL(req.url).origin !== origin) return null
   return env.DB.prepare(
@@ -209,64 +209,13 @@ async function owner(req: Request, env: Env) {
     .bind(await hash(sid), client, Date.now())
     .first<Owner>()
 }
-export async function ownedDigest(req: Request, env: Env, id: string) {
-  const u = await owner(req, env)
-  if (!u) return
-  return (
-    await env.DB.prepare('SELECT digest FROM links WHERE id=? AND issuer=? AND subject=?')
-      .bind(id, u.issuer, u.subject)
-      .first<{ digest: string }>()
-  )?.digest
-}
-export async function account(req: Request, env: Env, digest?: string) {
-  const { pathname } = new URL(req.url)
-  const method = req.method
-  if (method !== 'GET' && req.headers.get('Origin') !== origin) return json({}, 403)
-  const u = await owner(req, env)
-  if (pathname === '/api/account/logout' && method === 'POST') {
-    const sid = current(req, sessionCookie)
-    if (sid)
-      await env.DB.prepare('DELETE FROM sessions WHERE sid=? AND client=?')
-        .bind(await hash(sid), client)
-        .run()
-    const response = json({ ok: true })
-    response.headers.set('Set-Cookie', cookie(sessionCookie, '', 0))
-    return response
-  }
-  if (!u) return json({ logged: false }, method === 'GET' ? 200 : 401)
-  if (pathname === '/api/account' && method === 'GET') {
-    const links = await env.DB.prepare(
-      "SELECT l.id, json_extract(s.payload,'$.name') AS name FROM links l JOIN saves s ON s.digest=l.digest WHERE l.issuer=? AND l.subject=? ORDER BY s.updated DESC LIMIT 50",
-    )
-      .bind(u.issuer, u.subject)
-      .all()
-    return json({ logged: true, name: u.name, links: links.results })
-  }
-  if (pathname === '/api/account/bind' && method === 'POST' && digest) {
-    // The chosen player must match the cloud save proven by this sync code.
-    const player = req.headers.get('X-Player')
-    if (!player) return json({}, 400)
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO links(id,issuer,subject,digest)
-       SELECT ?,?,?,digest FROM saves WHERE digest=? AND json_extract(payload,'$.player')=?
-       AND (SELECT count(*) FROM links WHERE issuer=? AND subject=?) < 50`,
-    )
-      .bind(crypto.randomUUID(), u.issuer, u.subject, digest, player, u.issuer, u.subject)
+export async function signOut(req: Request, env: Env) {
+  const sid = current(req, sessionCookie)
+  if (sid)
+    await env.DB.prepare('DELETE FROM sessions WHERE sid=? AND client=?')
+      .bind(await hash(sid), client)
       .run()
-    // A retried request is successful only for the original owner and player.
-    const linked = await env.DB.prepare(
-      `SELECT l.id FROM links l JOIN saves s ON l.digest=s.digest
-       WHERE l.issuer=? AND l.subject=? AND l.digest=? AND json_extract(s.payload,'$.player')=?`,
-    )
-      .bind(u.issuer, u.subject, digest, player)
-      .first()
-    return linked ? json({ ok: true }) : json({}, 409)
-  }
-  if (pathname === '/api/account/unbind' && method === 'POST') {
-    const result = await env.DB.prepare('DELETE FROM links WHERE id=? AND issuer=? AND subject=?')
-      .bind(req.headers.get('X-Profile'), u.issuer, u.subject)
-      .run()
-    return json({}, result.meta.changes ? 200 : 404)
-  }
-  return json({}, 400)
+  const response = json({ ok: true })
+  response.headers.set('Set-Cookie', cookie(sessionCookie, '', 0))
+  return response
 }

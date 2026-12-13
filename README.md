@@ -68,19 +68,22 @@ Pieces sharing a file use front and rear from the mover’s perspective. Advisor
 
 **Friend.** The host moves first. Share the private invitation with one opponent. The first other player to open it takes the second seat. A WebSocket connects both players to a Cloudflare Durable Object. Games are untimed, with no takebacks. Active rooms reconnect automatically. The server clears rooms after 30 days without updates. Saved moves remain available in Study.
 
-### One device, many players
+### One player, automatic sync
 
-Open the avatar menu to create, rename or switch players. Each player has a separate history.
+Open your avatar to edit your player or sign in with [Yahaha](https://auth.yahaha.net/).
 
-| Option | How it works |
+| When | What happens |
 | --- | --- |
-| Guest | Play locally without signing in. Clearing site data removes local progress. Export JSON before switching devices. Import creates a new profile. Keep backups private because they contain games and room identities, even though session cookies and sync codes are excluded. |
-| Cloud sync | Enable a D1 save and store the sync code privately. Anyone with the code can access the profile. The server stores a digest and the code stays out of URLs. Restore the same profile on either chess site. A lost code with no copies or linked account cannot be recovered. |
-| [Yahaha Accounts](https://auth.yahaha.net/) | Sign in, choose a player, enable cloud sync if needed, then re-enter that player’s code to confirm linking. Signing in alone links nothing. One account supports 50 profiles. A profile belongs to at most one account. Unlinking keeps the cloud save. |
+| Before sign-in | Each site keeps one guest profile in this browser. Lessons and games stay on this device. |
+| First sign-in | The current guest profile becomes your account save. If you already have a save, the site merges your progress and games automatically. |
+| Another device or the other chess site | Sign in with the same Yahaha account to resume. Both sites share one profile, while each displays its own course and game history. |
+| Sign-out | The site finishes uploading pending changes and opens a fresh guest profile. On a shared device, also sign out of the other chess site and Yahaha Accounts. |
 
-Both sites share the nickname, avatar, skins, progress, replay positions and games. Each shows its own game history. Changes upload after a short delay and retry when the tab regains focus or connectivity returns. Manual sync is also available. Version checks prevent stale overwrites. The client merges progress and keeps divergent games. At the 256 KiB request limit, export a backup and start a new profile.
+Your nickname, avatar, board and piece styles, progress, replay positions and games sync together. Changes upload after a short delay. The app checks for updates when the tab regains focus or reconnects. Use the refresh icon in **My profile** to retry. If two devices edit a save, the app keeps completed lessons and retains both continuations of a game that branched offline.
 
-On shared devices, sign out of this site and the account center. Signing out here removes copies opened through the account. Remove profiles restored independently with a sync code separately.
+**Backups.** Under **My profile → Backups**, export a JSON file before clearing browser data. Importing a backup merges lessons and games into your current player. Keep the file private because it includes identities for friend rooms. Cloud uploads have a 256 KiB limit per save.
+
+**Moving from an earlier version.** The active local guest carries over. Other local guests remain available as backup downloads on the original device. For accounts with several linked saves, the most recently updated one is active. Older cloud saves can be exported from **Backups** after sign-in. To bring a particular backup into the active save, import its JSON file. Cloud access now requires sign-in and no longer uses sync codes.
 
 ## Run locally
 
@@ -115,7 +118,7 @@ Check the target account, routes and shared D1 database. Run `npx wrangler deplo
 
 The Worker reads authorization, token, JWKS and UserInfo endpoints from the issuer’s `/.well-known/openid-configuration`. Only the configured production HTTPS host accepts sign-in. Migration `0003_oidc_transactions.sql` stores single-use requests for ten minutes, scoped to browser, client and state. The callback checks the issuer and validates the ID token’s ES256 signature, issuer, audience, timestamps, nonce and applicable authorized party. Accounts use `(iss, sub)`. UserInfo must return the same subject.
 
-Each site sets its own seven-day Secure, HttpOnly, SameSite=Lax host cookie. The session table holds digests and no upstream tokens. Tests use temporary P-256 keys, in-memory SQLite and a mock issuer to exercise cancellation, expiry, replay, identity mismatch, duplicate linking, unlinking and logout. Use a dedicated test account for live checks across sites and browsers.
+Each site sets its own seven-day Secure, HttpOnly, SameSite=Lax host cookie. The session table holds digests and no upstream tokens. Tests use temporary P-256 keys, in-memory SQLite and a mock issuer to exercise cancellation, expiry, replay, identity mismatch, concurrent first sign-ins, profile isolation and logout. Use a dedicated test account for live checks across sites and browsers.
 
 </details>
 

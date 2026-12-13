@@ -23,6 +23,7 @@ export function Friend({ id }: { id: string }) {
   const latest = useRef({ d, volume, muted })
   latest.current = { d, volume, muted }
   const saved = d.games.find((g) => g.id === id && g.room)
+  const roomPlayer = saved?.roomPlayer ?? d.player
   const [room, set] = useState<Update>()
   const [flip, toggle] = useState(reverse)
   const [info, say] = useNotice(() => tr('正在连接房间…', 'Connecting…'))
@@ -33,7 +34,7 @@ export function Friend({ id }: { id: string }) {
     let alive = true,
       timer = 0
     async function connect() {
-      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(d.player + id))
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(roomPlayer + id))
       if (!alive) return
       const ws = new WebSocket(
         (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/' + id,
@@ -65,6 +66,7 @@ export function Friend({ id }: { id: string }) {
         const match = {
           id,
           room: true,
+          roomPlayer,
           x: xiang,
           side: r.side,
           level: 0,
@@ -90,7 +92,7 @@ export function Friend({ id }: { id: string }) {
       window.clearTimeout(timer)
       client.current?.close()
     }
-  }, [id, d.player])
+  }, [id, roomPlayer])
   const moves = room?.moves || saved?.moves || []
   const game = replay(startFen, moves.slice(0, cursor ?? moves.length))
   const live = cursor === null

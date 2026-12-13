@@ -193,11 +193,6 @@ html:lang(en) .grid .chapter {
   width: 18px;
   height: 18px;
 }
-.modal .picker .avatar {
-  width: 28px;
-  height: 28px;
-  font-size: 17px;
-}
 .preferences > div {
   min-width: 0;
 }
@@ -225,12 +220,6 @@ html:lang(en) .grid .chapter {
 .modal .picker .pick-menu .pick-text {
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.modal .picker .pick-menu .pick-detail {
-  font-size: 12px;
-}
-.modal .picker .pick-trigger .pick-detail {
-  font-size: 13px;
 }
 @media (max-width: 360px) {
   .modal .picker .pick-trigger {
@@ -352,19 +341,65 @@ input.sprout-slider::-moz-range-thumb {
   min-width: 0;
 }
 
-@media (max-width: 420px) {
-  .modal .picker .pick-menu [role='option']:has(.pick-detail) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 2px 9px;
-  }
-  .modal .picker .pick-menu [role='option']:has(.pick-detail) > span:first-child {
-    grid-row: 1/3;
-  }
-  .modal .picker .pick-menu .pick-detail {
-    grid-area: 2/2;
-  }
-  .modal .picker .pick-menu [role='option']:has(.pick-detail) .pick-check {
-    grid-area: 1/3/3;
-  }
+.modal .player-card {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  border-radius: 16px;
+  padding: 15px;
+  gap: 12px;
+}
+.modal .player-card .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 30px;
+}
+.game-count {
+  white-space: nowrap;
+}
+.player-card b {
+  font-size: 18px;
+}
+.modal .player-card .push,
+.account-status > svg,
+.backup-toggle > svg:first-child,
+.local-note > svg {
+  color: var(--primary);
+}
+.account-status,
+.local-note {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.local-note {
+  align-items: flex-start;
+  font-size: 15px;
+}
+.local-note > svg {
+  margin-top: 3px;
+}
+.modal .sign-in {
+  white-space: normal;
+  height: auto;
+  min-height: 48px;
+  text-align: center;
+  padding: 10px 12px;
+}
+.backup-toggle {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 0 4px;
+}
+.backup-toggle[aria-expanded='true'] .push {
+  transform: rotate(180deg);
+}
+.backup-content .spread {
+  flex-wrap: wrap;
+}
+.backup-content .link {
+  overflow-wrap: anywhere;
+}
+.backup-content .upload {
+  padding: 8px;
 }
