@@ -1,3 +1,4 @@
+import { tr, inEnglish } from './language.ts'
 import { xiang } from './variant.ts'
 import { XGame, chars, pointName } from './xgame'
 import { useState } from 'react'
@@ -62,8 +63,18 @@ export function LessonView({ l }: { l: Lesson }) {
   const mv = finished ? undefined : game.moves({ verbose: true }).find((m) => m.san === suggested[0])
   const label = mv
     ? game instanceof XGame
-      ? chars[game.get(mv.from)!.role][+(game.turn() === 'b')]
-      : names[mv.piece as keyof typeof names]
+      ? inEnglish()
+        ? {
+            chariot: 'chariot',
+            advisor: 'advisor',
+            king: 'general',
+            horse: 'horse',
+            elephant: 'elephant',
+            cannon: 'cannon',
+            pawn: 'soldier',
+          }[game.get(mv.from)!.role]
+        : chars[game.get(mv.from)!.role][+(game.turn() === 'b')]
+      : names()[mv.piece as keyof ReturnType<typeof names>]
     : ''
   const target = l.targets?.[step]
   const guide = l.notes && !free
@@ -118,16 +129,31 @@ export function LessonView({ l }: { l: Lesson }) {
         const trial = replay(l.fen, [...line, s])
         bad(
           trial.isStalemate() && !xiang
-            ? '这一步造成了逼和。对方没有合法着法，但王也没被将军。'
+            ? tr(
+                '这一步造成了逼和。对方没有合法着法，但王也没被将军。',
+                'This is stalemate. Your opponent has no legal move but is not in check.',
+              )
             : step === 0 && total === 2
-              ? '这步无法保证下一手将死。再试一种进攻路线。'
-              : '还没有将死。检查能否逃跑、垫子或吃掉将军的棋子。',
+              ? tr(
+                  '这步无法保证下一手将死。再试一种进攻路线。',
+                  'This move cannot force mate on your next turn. Try a different attack.',
+                )
+              : tr(
+                  '还没有将死。检查能否逃跑、垫子或吃掉将军的棋子。',
+                  'No mate yet. Can your opponent escape, block or take the attacker?',
+                ),
         )
       } else
         bad(
           l.notes
-            ? '这是合法走法。本课练的是另一条示范路线，再想想这一回合的目标。'
-            : '这步符合走棋规则，试试更符合本课目标的走法。',
+            ? tr(
+                '这是合法走法。本课练的是另一条示范路线，再想想这一回合的目标。',
+                'A legal move, but this lesson follows another line. Think about the aim of this turn.',
+              )
+            : tr(
+                '这步符合走棋规则，试试更符合本课目标的走法。',
+                'That move is legal. Find one that meets the goal of this lesson.',
+              ),
         )
       return
     }
@@ -146,11 +172,11 @@ export function LessonView({ l }: { l: Lesson }) {
         </a>
         <ChevronRight />
         <span>
-          第 {i + 1} / {c.lessons.length} 课
+          {tr('第', 'Lesson ')} {i + 1} / {c.lessons.length} {tr('课', '')}
         </span>
         <button className="push" onClick={() => (location.hash = 'chapter/' + ci)}>
           <BookOpen />
-          选课
+          {tr('选课', 'Lessons')}
         </button>
       </div>
       <div className="stage">
@@ -167,7 +193,13 @@ export function LessonView({ l }: { l: Lesson }) {
                 ? (sq) =>
                     sq === target
                       ? advance(sq)
-                      : bad('这里是' + point(sq) + '，再找找' + point(target) + '。')
+                      : bad(
+                          tr('这里是', 'This is ') +
+                            point(sq) +
+                            tr('，再找找', '. Look for ') +
+                            point(target) +
+                            tr('。', '.'),
+                        )
                 : undefined
             }
             onMove={move}
@@ -175,9 +207,15 @@ export function LessonView({ l }: { l: Lesson }) {
               bad(
                 game.isCheck()
                   ? xiang
-                    ? '你正被将军，必须先应将。'
-                    : '你的王正在被将军，必须先解除威胁。'
-                  : '这里不能落子。点棋子后，圆点和圆环表示合法位置。',
+                    ? tr('你正被将军，必须先应将。', 'You are in check. Respond to the check first.')
+                    : tr(
+                        '你的王正在被将军，必须先解除威胁。',
+                        'Your king is in check. Escape the check first.',
+                      )
+                  : tr(
+                      '这里不能落子。点棋子后，圆点和圆环表示合法位置。',
+                      'You cannot move there. Select a piece to see legal destinations marked with dots or rings.',
+                    ),
               )
             }
           />
@@ -195,10 +233,14 @@ export function LessonView({ l }: { l: Lesson }) {
           <div className="row spread">
             <span className="badge">
               {l.quiz
-                ? '想一想'
+                ? tr('想一想', 'Quick quiz')
                 : l.targets
-                  ? '找一找'
-                  : (black ? '执黑' : xiang ? '执红' : '执白') + '练习'}
+                  ? tr('找一找', 'Find it')
+                  : (black
+                      ? tr('执黑', 'Play Black')
+                      : xiang
+                        ? tr('执红', 'Play Red')
+                        : tr('执白', 'Play White')) + tr('练习', '')}
             </span>
             {l.notes ? (
               <button
@@ -209,11 +251,11 @@ export function LessonView({ l }: { l: Lesson }) {
                 }}
               >
                 {free ? <Eye /> : <EyeOff />}
-                {free ? '跟练模式' : '无提示重练'}
+                {free ? tr('跟练模式', 'Guided') : tr('无提示重练', 'Try without hints')}
               </button>
             ) : (
               <span className="muted">
-                {step} / {total} 步
+                {step} / {total} {tr('步', total === 1 ? 'move' : 'moves')}
               </span>
             )}
           </div>
@@ -228,7 +270,7 @@ export function LessonView({ l }: { l: Lesson }) {
             <div className="callout success" role="status">
               <b>
                 <CheckCircle2 />
-                本课完成
+                {tr('本课完成', 'Lesson complete')}
               </b>
               {l.why}
             </div>
@@ -244,7 +286,12 @@ export function LessonView({ l }: { l: Lesson }) {
                         if (n === l.correct) advance('a1')
                         else {
                           setWrong(n)
-                          bad('再想一想。也可以点提示看看原因。')
+                          bad(
+                            tr(
+                              '再想一想。也可以点提示看看原因。',
+                              'Try again or open a hint to see why.',
+                            ),
+                          )
                         }
                       }}
                     >
@@ -256,35 +303,48 @@ export function LessonView({ l }: { l: Lesson }) {
                 <div className="task">
                   {last && (
                     <small>
-                      对方刚走了 {last}，轮到{color(game.turn())}方
+                      {tr('对方刚走了', 'Last move ')} {last}
+                      {tr('，轮到', '. Next: ')}
+                      {color(game.turn())}
+                      {tr('方', '')}
                     </small>
                   )}
                   <b>
                     {target
                       ? xiang
-                        ? '请点选' + point(target)
-                        : '请点选 ' + target + ' 格'
+                        ? tr('请点选', 'Select ') + point(target)
+                        : tr('请点选 ', 'Select ') + target + tr(' 格', '')
                       : guide && mv
-                        ? '第 ' +
+                        ? tr('第 ', 'Step ') +
                           (step + 1) +
-                          ' 步　' +
+                          tr(' 步　', ' · ') +
                           describe(mv.san) +
                           (xiang ? '' : '　' + label + ' ' + mv.from + ' → ' + mv.to)
                         : l.mate
-                          ? '还剩 ' + (total - step) + ' 步，轮到你走'
+                          ? tr('还剩 ', '') +
+                            (total - step) +
+                            tr(
+                              ' 步，轮到你走',
+                              total - step === 1 ? ' move left. Your turn.' : ' moves left. Your turn.',
+                            )
                           : free
-                            ? '第 ' + (step + 1) + ' 步，你会怎么走？'
+                            ? tr('第 ', 'Step ') +
+                              (step + 1) +
+                              tr(' 步，你会怎么走？', ' · What would you play?')
                             : step
-                              ? '继续完成战术'
-                              : '轮到你走'}
+                              ? tr('继续完成战术', 'Complete the tactic')
+                              : tr('轮到你走', 'Your turn')}
                   </b>
                   {guide
                     ? note
                     : !l.notes && step && !l.mate
-                      ? '观察刚才的应手，完成本课目标。'
+                      ? tr(
+                          '观察刚才的应手，完成本课目标。',
+                          'Study the reply, then finish the exercise.',
+                        )
                       : xiang
-                        ? '先点棋子，再点目标交叉点。'
-                        : '点击起点和终点，或直接拖动棋子。'}
+                        ? tr('先点棋子，再点目标交叉点。', 'Choose a piece, then its destination.')
+                        : tr('点击起点和终点，或直接拖动棋子。', 'Select two squares or drag a piece.')}
                 </div>
               )}
               {msg && (
@@ -296,31 +356,31 @@ export function LessonView({ l }: { l: Lesson }) {
                 <div className="callout">
                   <b>
                     <Lightbulb />
-                    提示
+                    {tr('提示', 'Hint')}
                   </b>
                   {level === 1
                     ? l.mate && mv
-                      ? '试试用' +
+                      ? tr('试试用', 'Try using your ') +
                         label +
-                        '来' +
+                        tr('来', ' to ') +
                         (xiang
                           ? step + 1 === total
-                            ? '完成将死。'
-                            : '将军。'
+                            ? tr('完成将死。', 'deliver mate.')
+                            : tr('将军。', 'give check.')
                           : mv.san.endsWith('#')
-                            ? '完成将死。'
+                            ? tr('完成将死。', 'deliver mate.')
                             : mv.san.endsWith('+')
-                              ? '将军。'
-                              : '限制对手。')
+                              ? tr('将军。', 'give check.')
+                              : tr('限制对手。', 'limit the opponent.'))
                       : note || l.hint
                     : mv
                       ? xiang
-                        ? '试着走「' + describe(mv.san) + '」。'
+                        ? tr('试着走「', 'Try “') + describe(mv.san) + tr('」。', '”.')
                         : label + ' ' + mv.from + ' → ' + mv.to + ' (' + mv.san + ')'
                       : l.hint}
                   {level === 1 && !l.quiz && (
                     <button className="link" onClick={() => setLevel(2)}>
-                      显示落点
+                      {tr('显示落点', 'Show destination')}
                     </button>
                   )}
                 </div>
@@ -345,36 +405,39 @@ export function LessonView({ l }: { l: Lesson }) {
                 await navigator.clipboard.writeText(location.origin + '/#lesson/' + l.id)
                 mark(true)
               } catch {
-                prompt('复制这条课程链接', location.origin + '/#lesson/' + l.id)
+                prompt(
+                  tr('复制这条课程链接', 'Copy this lesson link'),
+                  location.origin + '/#lesson/' + l.id,
+                )
               }
             }}
           >
             <Share2 />
-            {shared ? '课程链接已复制' : '分享本课'}
+            {shared ? tr('课程链接已复制', 'Link copied') : tr('分享本课', 'Share lesson')}
           </button>
           <div className="row navfoot">
             <button className="secondary" onClick={() => reset()}>
               <RotateCcw />
-              重来
+              {tr('重来', 'Restart')}
             </button>
             {next ? (
               <button
                 className={finished ? 'primary' : 'secondary'}
                 onClick={() => open(next, data.study)}
               >
-                {finished ? '下一课' : '跳过本课'}
+                {finished ? tr('下一课', 'Next lesson') : tr('跳过本课', 'Skip lesson')}
                 {finished ? <ArrowRight /> : <SkipForward />}
               </button>
             ) : (
               <a className="primary" href="#home">
-                课程地图
+                {tr('课程地图', 'Course map')}
               </a>
             )}
           </div>
           {idx > 0 && (
             <button className="link" onClick={() => open(lessons[idx - 1], data.study)}>
               <ArrowLeft />
-              上一课
+              {tr('上一课', 'Previous lesson')}
             </button>
           )}
         </section>

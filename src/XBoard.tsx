@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { useState } from 'react'
 import { XGame, chars, fileLabel, pointName } from './xgame'
 import { parseUci, makeSquare } from 'elephantops/util'
@@ -37,8 +38,8 @@ export function XBoard({
     <div
       className="xb"
       role="group"
-      aria-label="中国象棋棋盘"
-      style={{ background: palettes[board][0], borderColor: palettes[board][1] }}
+      aria-label={tr('中国象棋棋盘', 'Xiangqi board')}
+      style={{ background: palettes()[board][0], borderColor: palettes()[board][1] }}
     >
       <div className="xgrid">
         <svg
@@ -75,7 +76,13 @@ export function XBoard({
           return (
             <button
               key={s}
-              aria-label={pointName(s) + (p ? (p.color === 'red' ? '，红' : '，黑') + label : '')}
+              aria-label={
+                pointName(s) +
+                (p
+                  ? (p.color === 'red' ? tr('，红', ', Red ') : tr('，黑', ', Black ')) +
+                    tr(label, p.role === 'king' ? 'general' : p.role === 'pawn' ? 'soldier' : p.role)
+                  : '')
+              }
               data-square={s}
               disabled={disabled}
               onClick={() => click(s)}

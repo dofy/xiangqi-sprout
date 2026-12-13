@@ -1,17 +1,48 @@
-# 棋芽学园 · 中国象棋
+<p align="center"><img src="public/sprout.svg" width="72" alt=""></p>
+<h1 align="center">Xiangqi Sprout</h1>
+<p align="center">Read traditional game records, learn the river and the palaces, and spot a forced mate.</p>
+<p align="center">
+  <a href="https://xiangqi.yahaha.net/#lesson/x-board"><b>First lesson</b></a> ·
+  <a href="https://xiangqi.yahaha.net/#train">Practice</a> ·
+  <a href="https://xiangqi.yahaha.net/#book">Study games</a> ·
+  <a href="https://xiangqi.yahaha.net/#play">Play</a> ·
+  <a href="https://chess.yahaha.net/">Chess Sprout</a>
+</p>
 
-[打开学习大厅](https://xiangqi.yahaha.net/) · [棋谱研习](https://xiangqi.yahaha.net/#book) · [对战大厅](https://xiangqi.yahaha.net/#play) · [国际象棋项目](https://github.com/dofy/chess-sprout) · [中国象棋项目](https://github.com/dofy/xiangqi-sprout)
+[![English course map in light mode](docs/images/home.png)](https://xiangqi.yahaha.net/)
 
-面向初学者的中文互动棋课。共 9 章、58 课，含 6 种开局、12 道一步杀和 11 道两步连将杀。使用 elephantops 校验走法。人机使用独立 Web Worker 中的启发式搜索，难度是练习档位，没有等级分。
+| Chapters | Lessons | Openings | Mate in one | Mate in two |
+| :---: | :---: | :---: | :---: | :---: |
+| 9 | 58 | 6 | 12 | 11 |
 
-## 学习和复盘
+## Find your next move
 
-- **自由学习**。在课程地图选择章节，点任意一课即可开始。支持搜索、列表视图、跳过、上一课和下一课。跳过不计完成。开局可以跟着提示走，也可以关闭提示重练。跟练只演示一条常见路线，其他合法着法可能同样合理。
-- **动手练**。先点棋子再点落点。已选棋子会显示合法着法。逐次点提示可看到方向和具体落点。专项训练可以随机抽题，或回到曾经答错的课程。杀棋题预先核对每种防守，按题目的目标判定。
-- **棋谱研习**。选一盘棋，逐手看着法、播放或拖动进度条。开启“猜下一手”后未来着法会隐藏，可以自己走，也能揭晓。猜招考察和原谱是否一致，不评价其他走法的棋力。开局、已下的对局、导入棋谱也支持此模式。古谱和名局走法参考[《橘中秘》弃马十三着](https://zh.wikipedia.org/wiki/弃马十三着) 和 [《梅花谱》屏风马破当头炮](https://wk.100ke.info/wiki/梅花譜)。讲解为本站撰写。
-- **棋盘和路数**。按照[世界象棋联合会《世界象棋规则》](https://www.wxf-xiangqi.org/images/wxf-rules/2018_World_Xiangqi_Rules_Chinese_2018.pdf#page=6)的棋图，双方各从自己右手边数九路。红方在下时，上边从左到右为 1 至 9，下边为九至一。翻转棋盘时，标号与棋子一起转，棋谱不变。
-- **[读谱练习](https://xiangqi.yahaha.net/#lesson/x-read)**。「炮二平五」表示红方二路炮平到五路。「马8进7」表示黑方 8 路马前进到 7 路。车、炮、兵卒、将帅沿直线进退时，末字记步数。其他走法末字记目标路。遇到同路双车、马、炮或兵卒时，按走棋方的方向分前后。仕士、相象用进退区分。多兵同路按[中文纵线记谱](https://www.xqbase.com/protocol/cchess_move.htm)处理，三兵分前中后，四五兵或两路各有叠兵时按己方从右到左、每路从前到后给叠兵编号。
-- **导入**。在棋谱研习里粘贴中文棋谱，支持简繁体、全半角数字和回合序号。可以直接粘贴本站新导出的完整棋谱。旧版坐标串也能读入。外部棋谱请去掉标题、结果、评注和分支。每份从标准初始局面开始，最多 500 手。只保存着法主线。
+- **Learn at your own pace.** Search the map or browse the list. Start anywhere, follow a chapter in order or skip ahead. Skipped lessons stay open. Replay a guided opening without hints to test your recall. Each example shows one possible line.
+- **Practice on the board.** Select a piece, then a legal destination. Ask for a hint twice to reveal the exact move. Shuffle drills or revisit earlier mistakes. Mate exercises check the possible defenses.
+- **Study a game.** Step through the moves, play automatically or scrub to a turning point. Guess the next move to hide the continuation. The exercise compares your move with the record. It also works with openings, imported records and your saved games.
+
+<details>
+<summary>See an interactive lesson in dark mode</summary>
+
+![A completed exercise with its explanation](docs/images/lesson.png)
+
+</details>
+
+The interface, lessons and annotations are available in **English and Simplified Chinese**. The first visit follows browser language and system appearance. Open the palette button to choose a language or switch between system, light and dark. These preferences, audio and default board orientation stay in this browser on this site. The five board styles and three piece sets follow your player profile.
+
+### Game library and imports
+
+The annotated games include [The Thirteen-Move Horse Sacrifice](https://zh.wikipedia.org/wiki/%E5%BC%83%E9%A9%AC%E5%8D%81%E4%B8%89%E7%9D%80) from *The Secret in the Orange* and the screen horses defense from [The Plum Blossom Manual](https://wk.100ke.info/wiki/%E6%A2%85%E8%8A%B1%E8%AD%9C). Sprout supplies the commentary. In Study, import a game from the standard starting position with up to 500 individual moves. The saved record keeps the main line only.
+
+### Reading the board
+
+Following the [World Xiangqi Federation board diagrams](https://www.wxf-xiangqi.org/images/wxf-rules/2018_World_Xiangqi_Rules_Chinese_2018.pdf#page=6), each side counts nine files from its own right. With Red below, Black’s labels run from 1 to 9 left to right. Red’s run from nine to one in Chinese numerals. Flipping the board rotates the labels and preserves the notation.
+
+[Try the notation lesson](https://xiangqi.yahaha.net/#lesson/x-read). In the first turn below, Red’s cannon moves sideways from file two to file five. Black’s horse advances from file 8 to file 7. For a straight advance or retreat by a chariot, cannon, soldier or general, the last numeral gives the distance. Otherwise it identifies the destination file.
+
+Pieces sharing a file use front and rear from the mover’s perspective. Advisors and elephants use the direction of travel. Three stacked soldiers use front, middle and rear. With four or five, or stacks on multiple files, number the stacked soldiers right to left by file, then front to rear. See the [Chinese notation reference](https://www.xqbase.com/protocol/cchess_move.htm).
+
+Paste a complete Sprout text export or a main line in traditional or simplified Chinese. Both digit widths and turn numbers work. Remove headings, results, notes and variations from external records. Legacy coordinate imports remain supported.
 
 ```text
 1. 炮二平五　马8进7
@@ -19,22 +50,29 @@
 3. 车一平二　车9平8
 ```
 
-## 对战与存档
+## Play and save
 
-在对战大厅选择先后手和五档难度。启蒙档会偶尔随机走子。人机局允许悔棋、提示、回放与认输。每盘分别保存。困毙判负。三次重复或连续 100 手无吃子按和棋处理，未实现竞赛级长将、长捉责任裁定。棋谱导出为文本，按回合分行，红先黑后，包含本方棋手名及已有的对局结果。
+**Computer.** Choose a side and one of five levels. Starter occasionally plays a random move. Each game saves separately and supports hints, undo, replay and resignation. [elephantops](https://github.com/lucaferranti/elephantops) checks moves. A separate Web Worker runs a heuristic search. The levels are practice settings without Elo ratings. A stalemated player loses. Threefold repetition or 100 consecutive half-moves without a capture end in a draw. Tournament rulings for perpetual checks and chases are outside the current ruleset. Text exports list Red and Black by turn with your player name and the result when known.
 
-好友对战使用 Cloudflare Durable Objects 与 WebSocket。一局一个房间。创建者先行，第一位打开邀请链接的其他棋手后行，第三人无法加入。邀请链接仅发给对手。对局无计时、双方不能悔棋。活动房间会自动重连，最后一次更新满 30 天清理服务端房间。旧棋谱仍可在棋谱研习中阅读。
+**Friend.** The host moves first. Share the private invitation with one opponent. The first other player to open it takes the second seat. A WebSocket connects both players to a Cloudflare Durable Object. Games are untimed, with no takebacks. Active rooms reconnect automatically. The server clears rooms after 30 days without updates. Saved moves remain available in Study.
 
-点击右上角头像管理档案。支持添加、改名、更换头像与切换，每份档案单独保存。音量、静音、默认棋盘朝向仅保存在当前浏览器。五套棋盘和三套棋子主题随档案同步。
+### One device, many players
 
-1. 游客无需登录。清除浏览器站点数据会丢失本地进度。可以导出 JSON 备份，导入时新建档案。备份不含账号会话或同步码，但含棋局及房间身份信息，请勿公开。
-2. 选择“云端同步”开通一份 D1 云档，复制同步码，换设备或换棋站用“输入同步码恢复”。持码者可操作这份存档。同步码不经过 URL，数据库只存摘要。无账号且遗失全部副本时无法找回。
-3. 云档包含昵称、头像、主题、课程进度、打谱位置和棋局。两站共享同一份云档，分别展示各自的记录。修改会延迟合并上传，切回页面和恢复网络时重试，也能手动同步。服务端用版本号拒绝过期覆盖，客户端合并已学课程并保留分歧棋局。单档请求上限 256 KiB，超限时先导出备份再开新档。
-4. 在「Yahaha 账号」中登录或注册。首次登录不会自动认领档案。选择本机棋手后可开通云存档，保存并重新输入这份档案的同步码，点击「确认绑定」。已有同步码可先在棋手列表恢复，再选择该档案并输入原码。每个账号最多关联 50 个档案，一份云档只能绑定一个账号。解绑不会删除云档。两站均可登录后选取同一档案。退出本站会移除凭账号取用的副本，独立使用同步码恢复的副本仍留在本机。公用设备上请同时移除这些副本，并前往 [Yahaha 账号中心](https://auth.yahaha.net/) 退出单点登录。
+Open the avatar menu to create, rename or switch players. Each player has a separate history.
 
-## 开发与部署
+| Option | How it works |
+| --- | --- |
+| Guest | Play locally without signing in. Clearing site data removes local progress. Export JSON before switching devices. Import creates a new profile. Keep backups private because they contain games and room identities, even though session cookies and sync codes are excluded. |
+| Cloud sync | Enable a D1 save and store the sync code privately. Anyone with the code can access the profile. The server stores a digest and the code stays out of URLs. Restore the same profile on either chess site. A lost code with no copies or linked account cannot be recovered. |
+| [Yahaha Accounts](https://auth.yahaha.net/) | Sign in, choose a player, enable cloud sync if needed, then re-enter that player’s code to confirm linking. Signing in alone links nothing. One account supports 50 profiles. A profile belongs to at most one account. Unlinking keeps the cloud save. |
 
-使用 Node.js 24.22+ 或 26，npm 和锁文件。两个仓库各自可构建。为保证跨站数据校验一致，均包含两套棋规和课程源文件，构建入口由 `src/variant.ts` 选定。账号和数据库协议修改应在两个项目中分别验证。
+Both sites share the nickname, avatar, skins, progress, replay positions and games. Each shows its own game history. Changes upload after a short delay and retry when the tab regains focus or connectivity returns. Manual sync is also available. Version checks prevent stale overwrites. The client merges progress and keeps divergent games. At the 256 KiB request limit, export a backup and start a new profile.
+
+On shared devices, sign out of this site and the account center. Signing out here removes copies opened through the account. Remove profiles restored independently with a sync code separately.
+
+## Run locally
+
+Use Node.js 24.22+ or 26 and npm. This repository and [its companion](https://github.com/dofy/chess-sprout) build independently. Each carries both rule sets and course sources for shared data validation. `src/variant.ts` selects the site. Test protocol changes in both repositories.
 
 ```sh
 npm ci
@@ -43,7 +81,7 @@ npm run build
 npm run dev
 ```
 
-只运行 Vite 适合看页面。要运行云端和对战服务，请先复制 `wrangler.example.json` 为 `wrangler.json`，填入自己的 D1 ID。自建站请更换 Worker 名、域名、账号端点和回调，下述本地命令不向远程 D1 写数据。
+Vite serves the UI. To include cloud saves and friend rooms, copy `wrangler.example.json` to `wrangler.json`, supply your own D1 binding and adjust the Worker name, domains, issuer and callback for your installation.
 
 ```sh
 npx wrangler d1 migrations apply DB --local
@@ -51,15 +89,24 @@ npm run check:worker
 npm run local
 ```
 
-发布前核对目标账号、路由和共享 D1。先运行 `npx wrangler deploy --dry-run`，再由维护者对目标库执行 `npx wrangler d1 migrations apply DB --remote` 并运行 `npm run deploy`。两个站共用一套迁移，已应用的迁移无需重复执行。请勿提交本机配置、凭据、用户数据或运行日志。
+<details>
+<summary>Cloudflare deployment and sign-in configuration</summary>
 
-### 登录协议
+Check the target account, routes and shared D1 database. Run `npx wrangler deploy --dry-run`. A maintainer applies outstanding migrations once per shared database with `npx wrangler d1 migrations apply DB --remote`, then runs `npm run deploy` for each site. Keep credentials, local configuration, user data and logs out of Git.
 
-- Issuer 使用 `https://auth.yahaha.net/api/auth`。Worker 从其 `/.well-known/openid-configuration` 获取授权、令牌、JWKS 和 UserInfo 端点。
-- Public client 为 `xiangqi-sprout`。回调 `https://xiangqi.yahaha.net/auth/callback`，作用域 `openid profile`。使用授权码与 PKCE S256，不需要客户端密钥。
-- 仅配置的 HTTPS 正式域名接受登录。迁移 `0003_oidc_transactions.sql` 用于保存 10 分钟内有效的登录请求。Worker 按浏览器、客户端和 state 一次性消费请求，核对回调 iss、ID Token 的 ES256 签名、签发者、受众、时效、nonce 和适用的 azp。账号按 `(iss, sub)` 标识。仅在 UserInfo 返回同一 sub 时读取昵称。本站使用 7 天的 Secure、HttpOnly、SameSite=Lax 宿主 Cookie，两个站不共享 Cookie。会话表存摘要，不存上游令牌。
-- `npm test` 使用临时 P-256 密钥、内存 SQLite 和模拟的 OIDC 服务，覆盖取消、过期、回调重放、身份不匹配、重复绑定、解绑与登出。线上联调请用专用账号，分别检查跨站免输密码、独立浏览器登录和游客升级。
+| OpenID Connect | Value |
+| --- | --- |
+| Issuer | `https://auth.yahaha.net/api/auth` |
+| Public client | `xiangqi-sprout` |
+| Callback | `https://xiangqi.yahaha.net/auth/callback` |
+| Authorization | Code + PKCE S256, scopes `openid profile`, no client secret |
 
-### 代码与许可
+The Worker reads authorization, token, JWKS and UserInfo endpoints from the issuer’s `/.well-known/openid-configuration`. Only the configured production HTTPS host accepts sign-in. Migration `0003_oidc_transactions.sql` stores single-use requests for ten minutes, scoped to browser, client and state. The callback checks the issuer and validates the ID token’s ES256 signature, issuer, audience, timestamps, nonce and applicable authorized party. Accounts use `(iss, sub)`. UserInfo must return the same subject.
 
-项目采用 [GPL-3.0](LICENSE)。依赖沿用各自许可。棋规与引擎见 [chess.js](https://github.com/jhlywa/chess.js)、[elephantops](https://github.com/lucaferranti/elephantops) 和 [Stockfish.js 19.0.2 对应源码和构建脚本](https://github.com/nmrugg/stockfish.js/tree/v19.0.2)。国际象棋版按需加载未经修改的 Lite 单线程 Worker。界面使用 React、Lucide 和自绘 SVG。账号签名校验使用 jose。
+Each site sets its own seven-day Secure, HttpOnly, SameSite=Lax host cookie. The session table holds digests and no upstream tokens. Tests use temporary P-256 keys, in-memory SQLite and a mock issuer to exercise cancellation, expiry, replay, identity mismatch, duplicate linking, unlinking and logout. Use a dedicated test account for live checks across sites and browsers.
+
+</details>
+
+## Credits
+
+[GPL-3.0](LICENSE) · React · Lucide · Original SVG artwork · jose · [chess.js](https://github.com/jhlywa/chess.js) · [elephantops](https://github.com/lucaferranti/elephantops) · [Stockfish.js 19.0.2 source and build scripts](https://github.com/nmrugg/stockfish.js/tree/v19.0.2). Dependencies retain their own licenses.

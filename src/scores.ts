@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { Chess } from 'chess.js'
 import { XGame, notation, xMoves } from './xgame.ts'
 import { makeUci, parseUci } from 'elephantops/util'
@@ -114,14 +115,15 @@ const normalize = (s: string) =>
     .replaceAll('相', '象')
     .replace(/[一二三四五六七八九]/g, (c) => String('一二三四五六七八九'.indexOf(c) + 1))
 export function readScore(text: string, x: boolean) {
-  if (text.length > 32000) throw Error('棋谱过长')
+  if (text.length > 32000) throw Error(tr('棋谱过长', 'Game record is too long'))
   if (!x) {
     const c = new Chess()
     c.loadPgn(text)
     const line = c.history()
     const start = new Chess()
     for (const s of line) start.move(s, { strict: true })
-    if (!line.length || start.fen() !== c.fen()) throw Error('请选择标准初始局面的棋谱')
+    if (!line.length || start.fen() !== c.fen())
+      throw Error(tr('请选择标准初始局面的棋谱', 'Choose a game that starts from the standard position'))
     return line
   }
   const g = new XGame()
@@ -136,10 +138,11 @@ export function readScore(text: string, x: boolean) {
     // Keep older board exports readable without exposing their internal coordinates.
     const coord = chunk.match(/^[a-i](?:10|[1-9])[a-i](?:10|[1-9])/)?.[0]
     const candidates = xMoves(g.pos).filter((m) => normalize(notation(g.pos, m)) === chunk.slice(0, 4))
-    if (!coord && candidates.length !== 1) throw Error('请检查第 ' + (1 + g.line.length) + ' 手')
+    if (!coord && candidates.length !== 1)
+      throw Error(tr('请检查第 ', 'Check move ') + (1 + g.line.length) + tr(' 手', ''))
     g.move(coord || makeUci(candidates[0]))
     cursor += coord?.length || 4
   }
-  if (!g.line.length) throw Error('没有可读的着法')
+  if (!g.line.length) throw Error(tr('没有可读的着法', 'No readable moves found'))
   return g.line
 }

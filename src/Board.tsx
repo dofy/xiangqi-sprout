@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { xiang } from './variant.ts'
 import { XGame } from './xgame'
 import { XBoard } from './XBoard'
@@ -5,16 +6,24 @@ import { useState, useRef } from 'react'
 import type { Chess, Square, PieceSymbol } from 'chess.js'
 import { Piece } from './Art'
 import { FlipVertical2, RotateCcw, Lightbulb } from 'lucide-react'
-export const palettes = [
-  ['#f1f6de', '#72ae92', '薄荷森林'],
-  ['#f6e2bd', '#bb8964', '焦糖木纹'],
-  ['#e5f0ff', '#83a6cb', '海盐蓝'],
-  ['#f7f1e9', '#a19abf', '暮光紫'],
-  ['#e6eceb', '#748391', '岩石灰'],
+export const palettes = () => [
+  ['#f1f6de', '#72ae92', tr('薄荷森林', 'Mint Forest')],
+  ['#f6e2bd', '#bb8964', tr('焦糖木纹', 'Caramel Wood')],
+  ['#e5f0ff', '#83a6cb', tr('海盐蓝', 'Sea Blue')],
+  ['#f7f1e9', '#a19abf', tr('暮光紫', 'Twilight')],
+  ['#e6eceb', '#748391', tr('岩石灰', 'Slate')],
 ]
-export const skins = ['棋芽', '经典', '胡桃木']
-export const names = { k: '王', q: '后', r: '车', b: '象', n: '马', p: '兵' }
-export const color = (s: string) => (s === 'w' ? (xiang ? '红' : '白') : '黑')
+export const skins = () => [tr('棋芽', 'Sprout'), tr('经典', 'Classic'), tr('胡桃木', 'Walnut')]
+export const names = () => ({
+  k: tr('王', 'King'),
+  q: tr('后', 'Queen'),
+  r: tr('车', 'Rook'),
+  b: tr('象', 'Bishop'),
+  n: tr('马', 'Knight'),
+  p: tr('兵', 'Pawn'),
+})
+export const color = (s: string) =>
+  s === 'w' ? (xiang ? tr('红', 'Red') : tr('白', 'White')) : tr('黑', 'Black')
 let audio: AudioContext | undefined
 export function sound(v: number, kind: 'move' | 'win' | 'wrong' = 'move') {
   if (!v || !window.AudioContext) return
@@ -103,7 +112,7 @@ function Western({
   return (
     <div
       className={'board ' + (onSquare ? 'locate' : '')}
-      aria-label="国际象棋棋盘"
+      aria-label={tr('国际象棋棋盘', 'Chessboard')}
       onPointerMove={(e) => {
         if (
           pointer.current &&
@@ -136,9 +145,9 @@ function Western({
           <button
             key={sq}
             data-square={sq}
-            aria-label={sq + (p ? ' ' + color(p.color) + names[p.type] : '')}
+            aria-label={sq + (p ? ' ' + color(p.color) + tr('', ' ') + names()[p.type] : '')}
             disabled={disabled}
-            style={{ background: palettes[board][dark], color: dark ? '#fff' : '#34545b' }}
+            style={{ background: palettes()[board][dark], color: dark ? '#fff' : '#34545b' }}
             className={[
               'cell',
               isLast ? 'last' : '',
@@ -173,15 +182,19 @@ function Western({
       {promotion && (
         <div className="promote">
           <div className="panel">
-            <b>选择升变棋子</b>
+            <b>{tr('选择升变棋子', 'Choose a promotion')}</b>
             <div className="row">
               {(['q', 'r', 'b', 'n'] as const).map((k) => (
-                <button key={k} aria-label={'升变为' + names[k]} onClick={() => play(promotion, k)}>
+                <button
+                  key={k}
+                  aria-label={tr('升变为', 'Promote to ') + names()[k]}
+                  onClick={() => play(promotion, k)}
+                >
                   <Piece kind={k} black={game.turn() === 'b'} skin={pieces} />
                 </button>
               ))}
             </div>
-            <button onClick={() => setPromotion(undefined)}>取消</button>
+            <button onClick={() => setPromotion(undefined)}>{tr('取消', 'Cancel')}</button>
           </div>
         </div>
       )}
@@ -201,15 +214,15 @@ export function Toolbar({
     <div className="tools row">
       <button onClick={flip}>
         <FlipVertical2 />
-        翻转
+        {tr('翻转', 'Flip')}
       </button>
       <button disabled={!undo} onClick={undo}>
         <RotateCcw />
-        悔棋
+        {tr('悔棋', 'Undo')}
       </button>
       <button disabled={!hint} onClick={hint}>
         <Lightbulb />
-        提示
+        {tr('提示', 'Hint')}
       </button>
     </div>
   )

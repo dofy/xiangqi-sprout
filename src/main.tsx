@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { Book } from './Book'
 import { xiang } from './variant.ts'
 import { Friend } from './Friend'
@@ -38,19 +39,40 @@ import { LessonView, open } from './Lesson'
 import { Avatar, Settings } from './Settings'
 import { Matches, Game, stamp } from './Match'
 import './style.css'
-const nav = [
-  ['home', '学习大厅', BookOpen],
-  ['train', '专项训练', Target],
-  ['book', '棋谱研习', LibraryBig],
-  ['play', '对战大厅', Swords],
-  ['stats', '学习记录', ChartNoAxesColumn],
-] as const
+import './appearance.css'
+const nav = () =>
+  [
+    ['home', tr('学习大厅', 'Learn'), BookOpen],
+    ['train', tr('专项训练', 'Practice'), Target],
+    ['book', tr('棋谱研习', 'Study'), LibraryBig],
+    ['play', tr('对战大厅', 'Play'), Swords],
+    ['stats', tr('学习记录', 'Progress'), ChartNoAxesColumn],
+  ] as const
 const theme = (i: number) => ({ '--accent': colors[i] }) as CSSProperties
 const tabName = () => location.hash.slice(1).split('/')[0]
 const route = () => location.hash.slice(1) || 'home'
 function App() {
+  const [, refresh] = useState(0)
+  useEffect(() => {
+    const update = () => {
+      document.title = tr(
+        xiang ? '棋芽学园 · 中国象棋互动课堂' : '棋芽学园 · 国际象棋互动课堂',
+        xiang ? 'Xiangqi Sprout · Learn Xiangqi' : 'Chess Sprout · Learn Chess',
+      )
+      document
+        .querySelector('meta[name=theme-color]')
+        ?.setAttribute(
+          'content',
+          document.documentElement.dataset.color === 'dark' ? '#10221e' : '#f7faf8',
+        )
+      refresh((n) => n + 1)
+    }
+    update()
+    window.addEventListener('yahaha-preferences', update)
+    return () => window.removeEventListener('yahaha-preferences', update)
+  }, [])
   const [path, go] = useState(route)
-  const { profile, volume, muted, warning, status } = useStore(),
+  const { profile, volume, muted, warning, status, syncing } = useStore(),
     d = profile.data
   const [mode, page] = useState(
     ['account', 'auth-failed', 'auth-unavailable'].includes(tabName()) ? 'account' : '',
@@ -73,10 +95,10 @@ function App() {
         <div className="wrap bar">
           <a className="brand" href="#home">
             <img src="/sprout.svg" alt="" />
-            棋芽学园
+            {tr('棋芽学园', 'Sprout')}
           </a>
           <nav>
-            {nav.map(([slug, name, I]) => (
+            {nav().map(([slug, name, I]) => (
               <a className={active === slug ? 'active' : ''} href={'#' + slug} key={slug}>
                 <I />
                 {name}
@@ -89,11 +111,11 @@ function App() {
               href={xiang ? 'https://chess.yahaha.net' : 'https://xiangqi.yahaha.net'}
             >
               <Shuffle />
-              {xiang ? '国际象棋' : '中国象棋'}
+              {xiang ? tr('国际象棋', 'Chess') : tr('中国象棋', 'Xiangqi')}
             </a>
             <button
-              title={muted ? '开启音效' : '关闭音效'}
-              aria-label={muted ? '开启音效' : '关闭音效'}
+              title={muted ? tr('开启音效', 'Sound on') : tr('关闭音效', 'Sound off')}
+              aria-label={muted ? tr('开启音效', 'Sound on') : tr('关闭音效', 'Sound off')}
               onClick={() => {
                 if (muted) sound(volume || 0.65)
                 setState({ muted: !muted, volume: volume || 0.65 })
@@ -101,10 +123,18 @@ function App() {
             >
               {muted ? <VolumeX /> : <Volume2 />}
             </button>
-            <button title="外观与声音" aria-label="外观与声音" onClick={() => page('style')}>
+            <button
+              title={tr('外观与声音', 'Appearance & sound')}
+              aria-label={tr('外观与声音', 'Appearance & sound')}
+              onClick={() => page('style')}
+            >
               <Palette />
             </button>
-            <button className="profile" aria-label="学习存档" onClick={() => page('users')}>
+            <button
+              className="profile"
+              aria-label={tr('学习存档', 'Player profiles')}
+              onClick={() => page('users')}
+            >
               <Avatar i={d.avatar} />
               <b>{d.name}</b>
               {profile.key && <Cloud size={16} />}
@@ -114,9 +144,9 @@ function App() {
         </div>
       </header>
       {warning && <div className="warn wrap">{warning}</div>}
-      {status && status !== '同步中' && (
+      {status && !syncing && (
         <button className="warn wrap" onClick={() => page('cloud')}>
-          {status} · 查看同步
+          {status} {tr('· 查看同步', '· View sync')}
         </button>
       )}
       <div key={profile.id + path}>
@@ -143,17 +173,17 @@ function App() {
       <footer className="wrap">
         <span>
           <img src="/sprout.svg" alt="" />
-          棋芽学园
+          {tr('棋芽学园', 'Sprout')}
         </span>
         <a
           href={'https://github.com/dofy/' + (xiang ? 'xiangqi' : 'chess') + '-sprout'}
           target="_blank"
           rel="noreferrer"
         >
-          GitHub 项目
+          {tr('GitHub 项目', 'GitHub')}
         </a>
         <a href={xiang ? 'https://chess.yahaha.net' : 'https://xiangqi.yahaha.net'}>
-          {xiang ? '国际象棋' : '中国象棋'}
+          {xiang ? tr('国际象棋', 'Chess') : tr('中国象棋', 'Xiangqi')}
         </a>
         <a
           href={
@@ -164,7 +194,7 @@ function App() {
           target="_blank"
           rel="noreferrer"
         >
-          {xiang ? 'Elephantops' : 'Stockfish 19 源码'}
+          {xiang ? 'Elephantops' : tr('Stockfish 19 源码', 'Stockfish source')}
         </a>
         <a href="/engine/Copying.txt">GPLv3</a>
       </footer>
@@ -189,7 +219,7 @@ function Progress({ list }: { list: Lesson[] }) {
         <i style={{ width: (done / list.length) * 100 + '%' }} />
       </div>
       <span>
-        {done} / {list.length} 课
+        {done} / {list.length} {tr('课', ' lessons')}
       </span>
     </div>
   )
@@ -222,16 +252,22 @@ function Home({ train }: { train: boolean }) {
     <main className="wrap">
       {train ? (
         <div className="intro">
-          <h1>专项训练</h1>
-          <p>挑一个主题反复练习，或打乱顺序挑战自己。</p>
+          <h1>{tr('专项训练', 'Practice')}</h1>
+          <p>
+            {tr(
+              '挑一个主题反复练习，或打乱顺序挑战自己。',
+              'Repeat a topic or shuffle exercises for a challenge.',
+            )}
+          </p>
           <div className="row">
             <button className="primary" onClick={() => random(t)}>
               <Shuffle />
-              混合练习
+              {tr('混合练习', 'Mixed practice')}
             </button>
             <button className="secondary" disabled={!retry.length} onClick={() => random(retry)}>
               <Flag />
-              错题重练 ({retry.length})
+              {tr('错题重练 (', 'Review mistakes (')}
+              {retry.length})
             </button>
           </div>
         </div>
@@ -241,24 +277,27 @@ function Home({ train }: { train: boolean }) {
           <div className="heroText">
             <h1>
               {recent
-                ? '欢迎回来，' + profile.data.name + '！'
+                ? tr('欢迎回来，', 'Welcome back, ') + profile.data.name + tr('！', '!')
                 : xiang
-                  ? '一起来下中国象棋！'
-                  : '一起来下国际象棋！'}
+                  ? tr('一起来下中国象棋！', 'Let’s play Xiangqi!')
+                  : tr('一起来下国际象棋！', 'Let’s play chess!')}
             </h1>
             <p>
               {recent
-                ? '第 ' + (chapterOf(current) + 1) + ' 章 · ' + current.title
-                : '从认识棋盘到独立对弈，一步一步学会下棋。'}
+                ? tr('第 ', 'Chapter ') + (chapterOf(current) + 1) + tr(' 章 · ', ' · ') + current.title
+                : tr(
+                    '从认识棋盘到独立对弈，一步一步学会下棋。',
+                    'From your first move to a full game, one lesson at a time.',
+                  )}
             </p>
             <div className="row">
               <button className="primary" onClick={() => open(current, study)}>
                 <Play fill="currentColor" />
-                {recent ? '继续学习' : '开始学习'}
+                {recent ? tr('继续学习', 'Continue') : tr('开始学习', 'Start learning')}
               </button>
               <button className="secondary" onClick={() => random(t)}>
                 <Shuffle />
-                随机练习
+                {tr('随机练习', 'Shuffle')}
               </button>
             </div>
           </div>
@@ -267,14 +306,14 @@ function Home({ train }: { train: boolean }) {
       <div className="sectionTitle row">
         <h2>
           <Compass />
-          {train ? '选择主题' : '课程地图'}
+          {train ? tr('选择主题', 'Choose a topic') : tr('课程地图', 'Course map')}
         </h2>
         <Progress list={train ? t : lessons} />
         <div className="push row view">
           <button
             className={show ? 'selected' : ''}
-            aria-label="搜索课程"
-            title="搜索课程"
+            aria-label={tr('搜索课程', 'Search lessons')}
+            title={tr('搜索课程', 'Search lessons')}
             onClick={() => {
               expand(!show)
               query('')
@@ -285,16 +324,16 @@ function Home({ train }: { train: boolean }) {
           <div className="toggle">
             <button
               className={grid ? 'selected' : ''}
-              title="卡片视图"
-              aria-label="卡片视图"
+              title={tr('卡片视图', 'Card view')}
+              aria-label={tr('卡片视图', 'Card view')}
               onClick={() => layout(true)}
             >
               <LayoutGrid />
             </button>
             <button
               className={!grid ? 'selected' : ''}
-              title="列表视图"
-              aria-label="列表视图"
+              title={tr('列表视图', 'List view')}
+              aria-label={tr('列表视图', 'List view')}
               onClick={() => layout(false)}
             >
               <List />
@@ -309,14 +348,20 @@ function Home({ train }: { train: boolean }) {
           type="search"
           value={search}
           onChange={(e) => query(e.target.value)}
-          placeholder={xiang ? '搜索课程，例如 中炮、马、过河' : '搜索课程，例如 意大利、双攻、升变'}
+          placeholder={
+            xiang
+              ? tr('搜索课程，例如 中炮、马、过河', 'Search cannon, horse, river…')
+              : tr('搜索课程，例如 意大利、双攻、升变', 'Search Italian, fork, promotion…')
+          }
         />
       )}
       {search ? (
         <section className="panel">
           <LessonList
             list={(train ? t : lessons).filter((l) =>
-              (l.title + chapters[chapterOf(l)].title + l.text).includes(search.trim()),
+              (l.title + chapters[chapterOf(l)].title + l.text)
+                .toLowerCase()
+                .includes(search.trim().toLowerCase()),
             )}
           />
         </section>
@@ -326,7 +371,11 @@ function Home({ train }: { train: boolean }) {
             train && (i < 4 || i > 7) ? null : (
               <a href={'#chapter/' + i} className="chapter" key={i} style={theme(i)}>
                 <div className="copy">
-                  <span className="number">{train ? '专项 ' + (i - 3) : '第 ' + (i + 1) + ' 章'}</span>
+                  <span className="number">
+                    {train
+                      ? tr('专项 ', 'Practice ') + (i - 3)
+                      : tr('第 ', 'Chapter ') + (i + 1) + tr(' 章', '')}
+                  </span>
                   <h3>{c.title}</h3>
                   <p>{c.desc}</p>
                 </div>
@@ -342,7 +391,7 @@ function Home({ train }: { train: boolean }) {
         <>
           <h2 className="sectionTitle">
             <Flag />
-            练习中出错的课程
+            {tr('练习中出错的课程', 'Lessons with mistakes')}
           </h2>
           <section className="panel">
             <LessonList list={retry} />
@@ -368,14 +417,18 @@ function LessonList({ list }: { list: Lesson[] }) {
               <small>
                 {c.title} ·{' '}
                 {l.targets
-                  ? '棋盘定位'
+                  ? tr('棋盘定位', 'Find a square')
                   : l.quiz
-                    ? '问答'
+                    ? tr('问答', 'Quiz')
                     : l.notes
-                      ? (l.side === 'b' ? '执黑' : xiang ? '执红' : '执白') + '跟练'
+                      ? (l.side === 'b'
+                          ? tr('执黑', 'Play Black')
+                          : xiang
+                            ? tr('执红', 'Play Red')
+                            : tr('执白', 'Play White')) + tr('跟练', ' · Guided')
                       : l.mate
-                        ? '独立挑战'
-                        : '动手练习'}
+                        ? tr('独立挑战', 'Challenge')
+                        : tr('动手练习', 'Play a move')}
               </small>
             </span>
             <span className="push row">
@@ -387,7 +440,7 @@ function LessonList({ list }: { list: Lesson[] }) {
       })}
     </>
   ) : (
-    <p className="empty">没有找到对应课程</p>
+    <p className="empty">{tr('没有找到对应课程', 'No matching lessons')}</p>
   )
 }
 function Chapter({ index }: { index: number }) {
@@ -400,12 +453,14 @@ function Chapter({ index }: { index: number }) {
       <div className="crumb">
         <a href="#home">
           <ArrowLeft />
-          课程地图
+          {tr('课程地图', 'Course map')}
         </a>
       </div>
       <section className="chapter heading" style={theme(index)}>
         <div>
-          <span className="number">第 {index + 1} 章</span>
+          <span className="number">
+            {tr('第', 'Chapter ')} {index + 1} {tr('章', '')}
+          </span>
           <h1>{c.title}</h1>
           <p>{c.desc}</p>
           <Progress list={c.lessons} />
@@ -413,7 +468,7 @@ function Chapter({ index }: { index: number }) {
         <Sticker i={index} />
         <button className="primary" onClick={() => open(start, study)}>
           <Play />
-          {start === c.lessons[0] ? '从头学习' : '继续本章'}
+          {start === c.lessons[0] ? tr('从头学习', 'Start over') : tr('继续本章', 'Resume chapter')}
         </button>
       </section>
       <section className="panel">
@@ -423,12 +478,12 @@ function Chapter({ index }: { index: number }) {
         {index > 0 && (
           <a href={'#chapter/' + (index - 1)}>
             <ArrowLeft />
-            上一章
+            {tr('上一章', 'Previous chapter')}
           </a>
         )}
         {index < chapters.length - 1 && (
           <a className="push" href={'#chapter/' + (index + 1)}>
-            下一章
+            {tr('下一章', 'Next chapter')}
             <ChevronRight />
           </a>
         )}
@@ -446,16 +501,16 @@ function Stats() {
   const visited = lessons.filter((l) => study[l.id]).sort((a, b) => study[b.id].time - study[a.id].time)
   return (
     <main className="wrap">
-      <h1>学习记录</h1>
+      <h1>{tr('学习记录', 'Progress')}</h1>
       <p>
-        {name}　·　{key ? '云存档' : '本机存档'}　
-        {visited.length ? stamp(study[visited[0].id].time) + ' 最近学习' : ''}
+        {name}　·　{key ? tr('云存档', 'Cloud save') : tr('本机存档', 'Local save')}　
+        {visited.length ? stamp(study[visited[0].id].time) + tr(' 最近学习', ' Recent lessons') : ''}
       </p>
       <div className="twocol">
         <section className="panel">
           <h2>
             <GraduationCap />
-            章节进度
+            {tr('章节进度', 'Chapter progress')}
           </h2>
           {chapters.map((c, i) => (
             <a className="item" key={i} href={'#chapter/' + i} style={theme(i)}>
@@ -465,20 +520,21 @@ function Stats() {
           ))}
           <a href="#play" className="item">
             <Swords />
-            我的棋局 ({games.filter((g) => !!g.x === xiang && !g.record).length})
+            {tr('我的棋局 (', 'My games (')}
+            {games.filter((g) => !!g.x === xiang && !g.record).length})
             <ChevronRight className="push" />
           </a>
         </section>
         <section className="panel">
           <h2>
             <Star />
-            最近学习
+            {tr('最近学习', 'Recent lessons')}
           </h2>
           {visited.length ? (
             <LessonList list={visited} />
           ) : (
             <a href="#home" className="item">
-              开始第一课
+              {tr('开始第一课', 'Start first lesson')}
               <ChevronRight />
             </a>
           )}

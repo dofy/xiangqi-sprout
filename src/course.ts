@@ -1,3 +1,5 @@
+import { translate } from './content.ts'
+import { inEnglish } from './language.ts'
 import { xiang } from './variant.ts'
 import { XGame, INITIAL_FEN } from './xgame.ts'
 import { xchapters } from './xcourse.ts'
@@ -465,7 +467,7 @@ const puzzles = (depth: number): Lesson[] =>
       hint: '留意对方王能退到哪里。',
       why: '王正在被将军，无法逃走，也没有棋子能挡住或吃掉攻击者。',
     }))
-export const chapters = xiang
+const source = xiang
   ? xchapters
   : [
       { title: '初识国际象棋', desc: '棋盘、摆法与胜负目标', lessons: basic },
@@ -492,7 +494,30 @@ export const chapters = xiang
       { title: '残局入门', desc: '兵的升变与基础杀王法', lessons: endings },
       { title: '实战策略', desc: '主动出子，保护自己的王', lessons: strategy },
     ]
-export const lessons = chapters.flatMap((c) => c.lessons)
+function localizedChapters() {
+  if (!inEnglish()) return source
+  return source.map((chapter) => ({
+    title: translate(chapter.title),
+    desc: translate(chapter.desc),
+    lessons: chapter.lessons.map((l): Lesson => ({
+      ...l,
+      title: translate(l.title),
+      text: translate(l.text),
+      hint: translate(l.hint),
+      why: translate(l.why),
+      quiz: l.quiz?.map(translate),
+      notes: l.notes?.map(translate),
+    })),
+  }))
+}
+export let chapters = localizedChapters()
+export let lessons = chapters.flatMap((c) => c.lessons)
+if (typeof window !== 'undefined')
+  window.addEventListener('yahaha-preferences', () => {
+    chapters = localizedChapters()
+    lessons = chapters.flatMap((c) => c.lessons)
+  })
+
 export const chapterOf = (l: Lesson) => chapters.findIndex((c) => c.lessons.includes(l))
 export const startFen = xiang ? INITIAL_FEN : DEFAULT_POSITION
 export function replay(fen: string, line: string[]) {

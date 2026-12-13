@@ -1,0 +1,180 @@
+.preferences {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.preferences label {
+  font-weight: 650;
+  min-width: 0;
+}
+.preferences select {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  padding-inline: 8px;
+}
+:root[data-color='dark'] {
+  --primary: #70e5bd;
+  --sub: #abc5c1;
+  --line: #324e4a;
+  --shadow: 0 4px 0 #0a1616;
+  --surface: #192e2d;
+  --control: #203b39;
+  color: #edf7f3;
+  background: #10221e;
+}
+:root[data-color='dark'] :is(header, .panel, dialog, .view > button, .toggle, .secondary) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: inherit;
+}
+:root[data-color='dark'] :is(p, nav a, footer, .progress, .crumb, .tools) {
+  color: #bbd3ce;
+}
+:root[data-color='dark']
+  :is(
+    .actions > button:not(.profile),
+    input:not([type='checkbox'], [type='range'], [type='file']),
+    select,
+    .import textarea,
+    .history > span,
+    .history button,
+    .modal code,
+    .item .num
+  ) {
+  background: var(--control);
+  border-color: #40625c;
+  color: inherit;
+}
+:root[data-color='dark'] :is(.secondary, .hero) {
+  box-shadow: var(--shadow);
+}
+:root[data-color='dark'] .hero {
+  background: linear-gradient(105deg, #143a32 15%, #25504a 39%, #2c666e 88%);
+}
+:root[data-color='dark'] .hero:before {
+  background: linear-gradient(to right, #133c33 2%, #163e36ed 29%, transparent 65%);
+}
+:root[data-color='dark'] .hero h1 {
+  color: #effef7;
+}
+:root[data-color='dark'] .hero p {
+  color: #d4efe6;
+}
+:root[data-color='dark'] .hero .land {
+  opacity: 0.86;
+}
+:root[data-color='dark'] .track {
+  background: #35564f;
+}
+:root[data-color='dark'] .chapter {
+  background: color-mix(in srgb, var(--accent) 10%, #162827);
+  border-color: color-mix(in srgb, var(--accent) 28%, #1b312f);
+  box-shadow: var(--shadow);
+}
+:root[data-color='dark'] .chapter:hover {
+  box-shadow: 0 6px 0 #0b1917;
+}
+:root[data-color='dark'] :is(.number, .badge, .chapter .track) {
+  color: color-mix(in srgb, var(--accent) 44%, white);
+  background: color-mix(in srgb, var(--accent) 23%, #192e2d);
+}
+:root[data-color='dark'] .intro {
+  background: #1c3a35;
+}
+:root[data-color='dark'] .task {
+  background: #1c3946;
+  color: #b7e3ff;
+}
+:root[data-color='dark'] :is(.callout, .switch) {
+  background: #433727;
+  color: #ffda94;
+}
+:root[data-color='dark'] :is(.warn, .miss) {
+  background: #4d2c28;
+  color: #ffbeae;
+}
+:root[data-color='dark'] .danger {
+  color: #ffad9a;
+}
+:root[data-color='dark'] :is(button:not(:disabled, .cell, .xb *):hover, .item:hover, nav a:hover) {
+  background-color: #2a4845;
+}
+:root[data-color='dark']
+  :is(.success, .selected, nav a.active, .toggle button.selected, .history button.selected) {
+  background: #1c4b3e;
+  color: #84ebc4;
+}
+:root[data-color='dark'] .primary {
+  background: #54dab0;
+  color: #0c3028;
+  border-color: #54dab0;
+  box-shadow: 0 4px #239771;
+}
+:root[data-color='dark'] .primary:not(:disabled):hover {
+  background: #80ebc3;
+}
+:lang(en):is(.primary, .secondary) {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  text-align: center;
+  line-height: 1.25;
+  padding-block: 9px;
+}
+:lang(en):is(.chapter h3, .chapter p, .coach, .modal, .item) {
+  overflow-wrap: anywhere;
+}
+:lang(en):is(.item > div, .progress, .row > *) {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .preferences {
+    grid-template-columns: 1fr;
+  }
+}
+html:lang(en) .grid .chapter {
+  display: flex;
+  flex-direction: column;
+}
+html:lang(en) .grid .copy {
+  padding-right: 35%;
+  margin-bottom: 18px;
+}
+html:lang(en) .grid .chapter .sticker {
+  width: 32%;
+  right: 4%;
+  top: 15%;
+}
+html:lang(en) .grid .chapter .progress {
+  margin-top: auto;
+}
+html:lang(en) .choices:has(> button:nth-child(5)):not(.modal *) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(79px, 1fr));
+}
+html:lang(en) .sectionTitle .progress span {
+  flex-shrink: 0;
+}
+@media (max-width: 440px) {
+  html:lang(en) .sectionTitle {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  html:lang(en) .sectionTitle .progress {
+    order: 3;
+    flex-basis: 100%;
+  }
+  html:lang(en) .sectionTitle .track {
+    display: block;
+  }
+  html:lang(en) .grid .chapter h3 {
+    font-size: 18px;
+  }
+}
+html:lang(en) .grid .chapter {
+  align-items: stretch;
+}

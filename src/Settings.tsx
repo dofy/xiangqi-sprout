@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { useState, useEffect, useRef } from 'react'
 import {
   Check,
@@ -57,7 +58,10 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const [selected, pick] = useState('')
   async function load() {
     const r = await fetch('/api/account', { cache: 'no-store' })
-    if (!r.ok) throw Error('账号暂不可用，仍可使用本地存档')
+    if (!r.ok)
+      throw Error(
+        tr('账号暂不可用，仍可使用本地存档', 'Accounts unavailable. You can still play locally.'),
+      )
     setAccount(await r.json())
   }
   useEffect(() => {
@@ -67,7 +71,9 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
     const r = await fetch('/api/account/' + path, { method: 'POST', headers })
     if (!r.ok)
       throw Error(
-        r.status === 409 ? '该存档已绑定或账号已达到上限' : '操作未完成，请确认登录状态和同步码',
+        r.status === 409
+          ? tr('该存档已绑定或账号已达到上限', 'This save is already linked or the account is full.')
+          : tr('操作未完成，请确认登录状态和同步码', 'Check your sign-in and sync code.'),
       )
     await load()
   }
@@ -94,7 +100,11 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
     try {
       await f()
     } catch (e) {
-      alert(e instanceof Error && e.message.length < 65 ? e.message : '操作未完成，请检查文件或网络')
+      alert(
+        e instanceof Error && e.message.length < 65
+          ? e.message
+          : tr('操作未完成，请检查文件或网络', 'Check the file or your connection.'),
+      )
     } finally {
       wait(false)
     }
@@ -120,17 +130,17 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
           <h2>
             {
               {
-                style: '外观与声音',
-                users: '学习存档',
-                edit: '编辑棋手',
-                new: '新建存档',
-                account: 'Yahaha 账号',
-                recover: '恢复云存档',
-                cloud: '云端同步',
+                style: tr('外观与声音', 'Appearance & sound'),
+                users: tr('学习存档', 'Player profiles'),
+                edit: tr('编辑棋手', 'Edit player'),
+                new: tr('新建存档', 'New profile'),
+                account: tr('Yahaha 账号', 'Yahaha account'),
+                recover: tr('恢复云存档', 'Restore a cloud save'),
+                cloud: tr('云端同步', 'Cloud sync'),
               }[mode]
             }
           </h2>
-          <button aria-label="关闭" onClick={close}>
+          <button aria-label={tr('关闭', 'Close')} onClick={close}>
             <X />
           </button>
         </div>
@@ -138,12 +148,17 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
           <>
             {account?.logged ? (
               <>
-                <b>{account.name} · 已登录</b>
+                <b>
+                  {account.name} {tr('· 已登录', '· Signed in')}
+                </b>
                 <small>
-                  两个棋站共用已绑定的档案。打开档案会在本设备保存本地副本。退出本站后，凭同步码保存的档案仍可使用。公用设备还需退出账号中心。
+                  {tr(
+                    '两个棋站共用已绑定的档案。打开档案会在本设备保存本地副本。退出本站后，凭同步码保存的档案仍可使用。公用设备还需退出账号中心。',
+                    'Both sites share linked profiles. Opening one saves a local copy. Profiles restored by sync code remain after sign-out. On shared devices, sign out of Yahaha Accounts too.',
+                  )}
                 </small>
                 <a className="link" href="https://auth.yahaha.net/" target="_blank" rel="noreferrer">
-                  打开 Yahaha 账号中心 <ChevronRight />
+                  {tr('打开 Yahaha 账号中心', 'Open Yahaha Accounts')} <ChevronRight />
                 </a>
                 {account.links?.map((a) => (
                   <div key={a.id} className="row spread">
@@ -163,24 +178,41 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       disabled={busy}
                       onClick={() => {
                         if (slots.some((p) => p.key === '@' + a.id && p.dirty)) {
-                          alert('有改动尚未同步，请同步后再解绑')
+                          alert(
+                            tr(
+                              '有改动尚未同步，请同步后再解绑',
+                              'Sync pending changes before unlinking.',
+                            ),
+                          )
                           return
                         }
-                        if (confirm('解除此档案与账号的关联？请确认已备份同步码。'))
+                        if (
+                          confirm(
+                            tr(
+                              '解除此档案与账号的关联？请确认已备份同步码。',
+                              'Unlink this profile? Make sure you have a copy of its sync code.',
+                            ),
+                          )
+                        )
                           void task(async () => {
                             await action('unbind', { 'X-Profile': a.id })
                             dropLinked(a.id)
                           })
                       }}
                     >
-                      解绑
+                      {tr('解绑', 'Unlink')}
                     </button>
                   </div>
                 ))}
-                <b>绑定棋手档案</b>
-                <small>选择要绑定的档案。本机档案需先开通云同步，再输入该档案的同步码确认。</small>
+                <b>{tr('绑定棋手档案', 'Link a player profile')}</b>
+                <small>
+                  {tr(
+                    '选择要绑定的档案。本机档案需先开通云同步，再输入该档案的同步码确认。',
+                    'Select a profile. For a local player, turn on cloud sync first. Enter its sync code to confirm.',
+                  )}
+                </small>
                 <select
-                  aria-label="待绑定档案"
+                  aria-label={tr('待绑定档案', 'Profile to link')}
                   value={selected}
                   onChange={(e) => {
                     pick(e.target.value)
@@ -189,12 +221,12 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     alert('')
                   }}
                 >
-                  <option value="">选择要绑定的棋手</option>
+                  <option value="">{tr('选择要绑定的棋手', 'Select a player')}</option>
                   {slots
                     .filter((s) => !s.key?.startsWith('@'))
                     .map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.data.name} · {s.key ? '云存档' : '仅本机'}
+                        {s.data.name} · {s.key ? tr('云存档', 'Cloud save') : tr('仅本机', 'Local only')}
                       </option>
                     ))}
                 </select>
@@ -209,24 +241,31 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       })
                     }
                   >
-                    为「{chosen.data.name}」开通云存档
+                    {tr('为「', 'Enable cloud sync for “')}
+                    {chosen.data.name}
+                    {tr('」开通云存档', '”')}
                   </button>
                 )}
                 {chosen?.key && (
                   <>
                     {shown && (
                       <>
-                        <small>请保存同步码，持码者可访问这份档案。开通云存档后仍需确认绑定。</small>
+                        <small>
+                          {tr(
+                            '请保存同步码，持码者可访问这份档案。开通云存档后仍需确认绑定。',
+                            'Save this code privately. Anyone with it can access this profile. Confirm below to link it.',
+                          )}
+                        </small>
                         <code>{chosen.key.match(/.{4}/g)?.join('-')}</code>
                       </>
                     )}
                     {!shown && (
                       <button className="link" onClick={() => show(true)}>
-                        查看所选档案的同步码
+                        {tr('查看所选档案的同步码', 'Show this profile’s sync code')}
                       </button>
                     )}
                     <input
-                      placeholder="重新输入所选棋手的同步码"
+                      placeholder={tr('重新输入所选棋手的同步码', 'Enter this player’s sync code again')}
                       type="password"
                       autoComplete="off"
                       value={secret}
@@ -238,7 +277,10 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       onClick={() =>
                         void task(async () => {
                           const code = secret.toLowerCase().replace(/[\s-]/g, '')
-                          if (code !== chosen.key) throw Error('同步码与所选棋手不匹配')
+                          if (code !== chosen.key)
+                            throw Error(
+                              tr('同步码与所选棋手不匹配', 'That code does not match this player.'),
+                            )
                           await action('bind', {
                             Authorization: 'Bearer ' + code,
                             'X-Player': chosen.data.player,
@@ -246,11 +288,11 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                           show(false)
                           pick('')
                           input('')
-                          alert('已绑定')
+                          alert(tr('已绑定', 'Linked'))
                         })
                       }
                     >
-                      确认绑定
+                      {tr('确认绑定', 'Confirm link')}
                     </button>
                   </>
                 )}
@@ -259,7 +301,12 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                   onClick={() =>
                     void task(async () => {
                       if (slots.some((p) => p.key?.startsWith('@') && p.dirty))
-                        throw Error('有档案还没同步，请同步完成后再退出')
+                        throw Error(
+                          tr(
+                            '有档案还没同步，请同步完成后再退出',
+                            'Sync pending changes before signing out.',
+                          ),
+                        )
                       await action('logout')
                       dropLinked()
                       location.hash = 'home'
@@ -267,27 +314,65 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     })
                   }
                 >
-                  退出本站账号
+                  {tr('退出本站账号', 'Sign out of this site')}
                 </button>
               </>
             ) : (
               <>
-                <p>两站共用一个 Yahaha 账号。登录后可以逐个关联棋手，游客和同步码仍可独立使用。</p>
+                <p>
+                  {tr(
+                    '两站共用一个 Yahaha 账号。登录后可以逐个关联棋手，游客和同步码仍可独立使用。',
+                    'Use one Yahaha account on both sites. Link individual players after signing in. Guest profiles and sync codes also work on their own.',
+                  )}
+                </p>
                 {location.hash === '#auth-unavailable' && (
-                  <small>暂时无法连接账号中心，请稍后再试。</small>
+                  <small>
+                    {tr(
+                      '暂时无法连接账号中心，请稍后再试。',
+                      'Cannot reach Yahaha Accounts. Try again later.',
+                    )}
+                  </small>
                 )}
-                {location.hash === '#auth-failed' && <small>登录已取消或验证未通过，请重试。</small>}
+                {location.hash === '#auth-failed' && (
+                  <small>
+                    {tr(
+                      '登录已取消或验证未通过，请重试。',
+                      'Sign-in was canceled or could not be verified. Please try again.',
+                    )}
+                  </small>
+                )}
                 <a href="/auth/login" className="primary">
-                  使用 Yahaha 登录或注册
+                  {tr('使用 Yahaha 登录或注册', 'Sign in or register with Yahaha')}
                 </a>
               </>
             )}
           </>
         ) : mode === 'style' ? (
           <>
-            <b>棋盘皮肤</b>
+            <div className="preferences">
+              <label>
+                {tr('语言', 'Language')}
+                <select
+                  data-preference="language"
+                  defaultValue={document.documentElement.dataset.language}
+                >
+                  <option value="auto">{tr('跟随浏览器', 'Browser default')}</option>
+                  <option value="zh">中文</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label>
+                {tr('外观', 'Theme')}
+                <select data-preference="theme" defaultValue={document.documentElement.dataset.theme}>
+                  <option value="auto">{tr('跟随系统', 'System')}</option>
+                  <option value="light">{tr('浅色', 'Light')}</option>
+                  <option value="dark">{tr('深色', 'Dark')}</option>
+                </select>
+              </label>
+            </div>
+            <b>{tr('棋盘皮肤', 'Board themes')}</b>
             <div className="row choices">
-              {palettes.map(([light, dark, n], i) => (
+              {palettes().map(([light, dark, n], i) => (
                 <button
                   key={n}
                   className={'sample ' + (d.board === i ? 'selected' : '')}
@@ -311,9 +396,9 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 </button>
               ))}
             </div>
-            <b>棋子皮肤</b>
+            <b>{tr('棋子皮肤', 'Piece styles')}</b>
             <div className="row choices">
-              {skins.map((s, i) => (
+              {skins().map((s, i) => (
                 <button
                   key={s}
                   className={'skin ' + (d.pieces === i ? 'selected' : '')}
@@ -336,10 +421,10 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
             </div>
             <label className="row">
               <Volume2 />
-              音效
+              {tr('音效', 'Sound')}
               <input
                 type="range"
-                aria-label="音量"
+                aria-label={tr('音量', 'Volume')}
                 min={0}
                 max={100}
                 value={muted ? 0 : volume * 100}
@@ -356,14 +441,19 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 checked={reverse}
                 onChange={() => setState({ reverse: !reverse })}
               />
-              默认从对手视角看棋盘
+              {tr('默认从对手视角看棋盘', 'Start from the opponent’s side')}
             </label>
-            <small>皮肤跟随存档。音量与默认视角仅保存在本机，视角在下次进入棋盘时生效。</small>
+            <small>
+              {tr(
+                '皮肤跟随存档。音量与默认视角仅保存在本机，视角在下次进入棋盘时生效。',
+                'Themes follow your profile. Volume and orientation stay on this device. Orientation applies next time you open a board.',
+              )}
+            </small>
           </>
         ) : mode === 'users' ? (
           <>
             <button className="secondary" onClick={() => page('account')}>
-              Yahaha 账号
+              {tr('Yahaha 账号', 'Yahaha account')}
               <ChevronRight />
             </button>
             <div>
@@ -377,9 +467,14 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                   <span>
                     <b>{p.data.name}</b>
                     <small>
-                      {lessons.filter((l) => p.data.study[l.id]?.done).length} 课 ·{' '}
-                      {p.data.games.filter((g) => !!g.x === xiang && !g.record).length} 盘 ·{' '}
-                      {p.key?.startsWith('@') ? '账号档案' : p.key ? '云存档' : '仅本机'}
+                      {lessons.filter((l) => p.data.study[l.id]?.done).length} {tr('课 ·', ' lessons ·')}{' '}
+                      {p.data.games.filter((g) => !!g.x === xiang && !g.record).length}{' '}
+                      {tr('盘 ·', ' games ·')}{' '}
+                      {p.key?.startsWith('@')
+                        ? tr('账号档案', 'Account profile')
+                        : p.key
+                          ? tr('云存档', 'Cloud save')
+                          : tr('仅本机', 'Local only')}
                     </small>
                   </span>
                   {p.id === profile.id && <Check className="push" />}
@@ -396,7 +491,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 }}
               >
                 <UserPlus />
-                新建存档
+                {tr('新建存档', 'New profile')}
               </button>
               <button
                 className="secondary"
@@ -407,33 +502,34 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 }}
               >
                 <Pencil />
-                编辑当前
+                {tr('编辑当前', 'Edit player')}
               </button>
             </div>
             <button className="item" onClick={() => page('cloud')}>
               <Cloud />
               <span>
-                云端同步
+                {tr('云端同步', 'Cloud sync')}
                 <small>
                   {profile.key
-                    ? status || (profile.dirty ? '等待上传' : '已同步')
-                    : '一键开通，无需邮箱'}
+                    ? status ||
+                      (profile.dirty ? tr('等待上传', 'Waiting to upload') : tr('已同步', 'Synced'))
+                    : tr('一键开通，无需邮箱', 'Get started without email')}
                 </small>
               </span>
               <ChevronRight className="push" />
             </button>
             <button className="item" onClick={() => page('recover')}>
               <RefreshCw />
-              输入同步码恢复
+              {tr('输入同步码恢复', 'Restore with a sync code')}
             </button>
             <div className="row spread">
               <button onClick={() => download('chess-sprout.json', JSON.stringify(d))}>
                 <Download />
-                导出备份
+                {tr('导出备份', 'Export backup')}
               </button>
               <label className="row upload">
                 <FileUp />
-                导入备份
+                {tr('导入备份', 'Import backup')}
                 <input
                   type="file"
                   accept=".json"
@@ -441,7 +537,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     const f = e.target.files?.[0]
                     if (f)
                       void task(async () => {
-                        if (f.size > 3000000) throw Error('文件过大')
+                        if (f.size > 3000000) throw Error(tr('文件过大', 'File too large'))
                         importData(JSON.parse(await f.text()))
                         location.hash = 'home'
                         close()
@@ -450,18 +546,36 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 />
               </label>
             </div>
-            <small>备份包含当前棋手和棋局，不含同步码。导入会新建独立的本地存档。</small>
+            <small>
+              {tr(
+                '备份包含当前棋手和棋局，不含同步码。导入会新建独立的本地存档。',
+                'Backups include this player and their games, without the sync code. Import creates a separate profile.',
+              )}
+            </small>
           </>
         ) : mode === 'cloud' ? (
           <>
             <p>
-              将「{d.name}」的昵称、头像、皮肤、课程进度和棋局保存到云端。换设备时选择“输入同步码恢复”。
+              {tr('将「', 'Save “')}
+              {d.name}
+              {tr(
+                '」的昵称、头像、皮肤、课程进度和棋局保存到云端。换设备时选择“输入同步码恢复”。',
+                '” to the cloud, including name, avatar, themes, lessons and games. Use the sync code to restore on another device.',
+              )}
             </p>
             {viaSession ? (
-              <small>通过 Yahaha 账号访问，原同步码仅能在持有码的设备查看。</small>
+              <small>
+                {tr(
+                  '通过 Yahaha 账号访问，原同步码仅能在持有码的设备查看。',
+                  'Accessed through Yahaha. Only devices holding the original code can show it.',
+                )}
+              </small>
             ) : (
               <div className="callout">
-                持码者可以读取、修改或删除云存档。请私下保管，丢失后无法通过邮箱找回。公用设备用完请移除本机存档。
+                {tr(
+                  '持码者可以读取、修改或删除云存档。请私下保管，丢失后无法通过邮箱找回。公用设备用完请移除本机存档。',
+                  'Anyone with the code can read, change or delete this save. There is no email recovery. Remove local copies from shared devices.',
+                )}
               </div>
             )}
             {profile.key ? (
@@ -470,38 +584,49 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                   <>
                     <div className="row spread">
                       <button className="secondary" onClick={() => show(!shown)}>
-                        {shown ? '隐藏' : '查看'}同步码
+                        {shown ? tr('隐藏', 'Hide ') : tr('查看', 'Show ')}
+                        {tr('同步码', 'sync code')}
                       </button>
                       <button
                         className="secondary"
                         onClick={() =>
                           void task(async () => {
                             await navigator.clipboard.writeText(profile.key!)
-                            alert('同步码已复制')
+                            alert(tr('同步码已复制', 'Sync code copied'))
                           })
                         }
                       >
                         <Copy />
-                        复制
+                        {tr('复制', 'Copy')}
                       </button>
                     </div>
                     {shown && <code>{profile.key.match(/.{4}/g)?.join('-')}</code>}
                   </>
                 )}
-                <small>{status || (profile.dirty ? '等待上传' : '已同步')}</small>
+                <small>
+                  {status ||
+                    (profile.dirty ? tr('等待上传', 'Waiting to upload') : tr('已同步', 'Synced'))}
+                </small>
                 <button
                   className="primary"
                   disabled={busy}
                   onClick={() => void task(() => sync(profile.id))}
                 >
                   <RefreshCw />
-                  立即同步
+                  {tr('立即同步', 'Sync now')}
                 </button>
                 {!viaSession && (
                   <>
                     <button
                       onClick={() => {
-                        if (confirm('停止此设备的同步？请先保存同步码。本地与云端数据都会保留。'))
+                        if (
+                          confirm(
+                            tr(
+                              '停止此设备的同步？请先保存同步码。本地与云端数据都会保留。',
+                              'Stop syncing on this device? Save your code first. Both local and cloud copies will remain.',
+                            ),
+                          )
+                        )
                           void task(async () => {
                             await disconnect(false)
                             back()
@@ -509,13 +634,20 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       }}
                     >
                       <CloudOff />
-                      停止同步
+                      {tr('停止同步', 'Stop syncing')}
                     </button>
                     <button
                       className="danger"
                       disabled={busy}
                       onClick={() => {
-                        if (confirm('永久删除这份云端存档？本地副本会保留，旧同步码将失效。'))
+                        if (
+                          confirm(
+                            tr(
+                              '永久删除这份云端存档？本地副本会保留，旧同步码将失效。',
+                              'Delete this cloud save permanently? The local copy stays, but the code will stop working.',
+                            ),
+                          )
+                        )
                           void task(async () => {
                             await disconnect(true)
                             back()
@@ -523,7 +655,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       }}
                     >
                       <Trash2 />
-                      删除云端副本
+                      {tr('删除云端副本', 'Delete cloud copy')}
                     </button>
                   </>
                 )}
@@ -540,7 +672,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 }
               >
                 <Cloud />
-                开通云存档
+                {tr('开通云存档', 'Enable cloud sync')}
               </button>
             )}
           </>
@@ -548,12 +680,17 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
           <>
             <input
               type="password"
-              placeholder="输入 32 位同步码"
+              placeholder={tr('输入 32 位同步码', 'Enter the 32-character sync code')}
               autoComplete="off"
               value={secret}
               onChange={(e) => input(e.target.value)}
             />
-            <small>已有本地存档会保留。同步码可在原设备的“云端同步”中找到。</small>
+            <small>
+              {tr(
+                '已有本地存档会保留。同步码可在原设备的“云端同步”中找到。',
+                'Local profiles will stay. Find your code in Cloud sync on the original device.',
+              )}
+            </small>
             <button
               className="primary"
               disabled={busy || !secret}
@@ -565,21 +702,21 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 })
               }
             >
-              恢复存档
+              {tr('恢复存档', 'Restore')}
             </button>
           </>
         ) : (
           <>
             <input
               value={name}
-              placeholder="棋手昵称"
+              placeholder={tr('棋手昵称', 'Player name')}
               maxLength={20}
               onChange={(e) => setName(e.target.value)}
             />
             <div className="row spread">
               {Array.from({ length: 6 }, (_, i) => (
                 <button
-                  aria-label={'头像 ' + (i + 1)}
+                  aria-label={tr('头像 ', 'Avatar ') + (i + 1)}
                   className={emoji === i ? 'selected' : ''}
                   onClick={() => choose(i)}
                   key={i}
@@ -600,15 +737,22 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 back()
               }}
             >
-              保存
+              {tr('保存', 'Save')}
             </button>
             {mode === 'edit' && (
               <button
                 className="danger"
                 onClick={() => {
-                  if (confirm('移除本机存档及其中的所有棋局？仅本机的进度将丢失。云端副本不受影响。')) {
+                  if (
+                    confirm(
+                      tr(
+                        '移除本机存档及其中的所有棋局？仅本机的进度将丢失。云端副本不受影响。',
+                        'Remove this profile and all its local games? Unsynced progress will be lost. The cloud copy will remain.',
+                      ),
+                    )
+                  ) {
                     const rest = slots.filter((s) => s.id !== profile.id)
-                    if (!rest.length) rest.push(fresh('小棋手'))
+                    if (!rest.length) rest.push(fresh(tr('小棋手', 'Player')))
                     setState({ slots: rest, active: rest[0].id })
                     location.hash = 'home'
                     close()
@@ -616,7 +760,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 }}
               >
                 <Trash2 />
-                移除本机存档
+                {tr('移除本机存档', 'Remove local copy')}
               </button>
             )}
           </>
@@ -624,7 +768,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
         {error && <span role="status">{error}</span>}
         {mode !== 'style' && mode !== 'users' && (
           <button className="link" onClick={back}>
-            返回存档列表
+            {tr('返回存档列表', 'Back to profiles')}
           </button>
         )}
       </div>

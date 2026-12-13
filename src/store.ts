@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { useSyncExternalStore } from 'react'
 import { fresh, merge, valid, uid, type Profile, type Save } from './model.ts'
 import { lessons, replay } from './course'
@@ -5,7 +6,7 @@ import { INITIAL_FEN } from './xgame'
 import { DEFAULT_POSITION } from 'chess.js'
 type State = { slots: Profile[]; active: string; volume: number; muted: boolean; reverse: boolean }
 const key = 'chess-sprout-v1'
-const initial = fresh('小棋手')
+const initial = fresh(tr('小棋手', 'Player'))
 let state: State = { slots: [initial], active: initial.id, volume: 0.65, muted: false, reverse: false }
 let warning = ''
 try {
@@ -17,7 +18,10 @@ try {
     state = parsed
   }
 } catch {
-  warning = '无法读取本地存档。为避免覆盖，当前仅在内存中运行，请先导出。'
+  warning = tr(
+    '无法读取本地存档。为避免覆盖，当前仅在内存中运行，请先导出。',
+    'Cannot read local saves. Changes are in memory only. Export a backup first.',
+  )
 }
 const listeners = new Set<() => void>()
 const sub = (cb: () => void) => {
@@ -32,7 +36,8 @@ export function useStore() {
     ...s,
     profile: s.slots.find((p) => p.id === s.active)!,
     warning,
-    status: statuses.get(s.active) || '',
+    status: busy.has(s.active) ? tr('同步中', 'Syncing') : statuses.get(s.active) || '',
+    syncing: busy.has(s.active),
   }
 }
 export function setState(patch: Partial<State>) {
@@ -40,7 +45,10 @@ export function setState(patch: Partial<State>) {
   try {
     if (!warning) localStorage.setItem(key, JSON.stringify(state))
   } catch {
-    warning = '本地空间不足或不可用。请先导出存档。'
+    warning = tr(
+      '本地空间不足或不可用。请先导出存档。',
+      'Storage is full or unavailable. Export your saves.',
+    )
   }
   listeners.forEach((fn) => fn())
 }
@@ -64,7 +72,7 @@ function lockProfile(p: Profile) {
     try {
       localStorage.setItem(key + '-pending-' + p.key, JSON.stringify(p.data))
     } catch {
-      warning = '请先导出未同步的修改'
+      warning = tr('请先导出未同步的修改', 'Export unsynced changes first.')
       return
     }
   }
@@ -100,7 +108,7 @@ export function add(p: Profile) {
   setState({ slots: [...state.slots, p], active: p.id })
 }
 function validate(data: unknown) {
-  if (!valid(data)) throw Error('存档格式不正确')
+  if (!valid(data)) throw Error(tr('存档格式不正确', 'Invalid save format.'))
   for (const g of data.games) replay(g.x ? INITIAL_FEN : DEFAULT_POSITION, g.moves)
   for (const l of lessons) {
     const progress = data.study[l.id]
@@ -111,6 +119,13 @@ function validate(data: unknown) {
 }
 export function importData(data: unknown) {
   add({ id: uid(), data: validate(data) })
+}
+class SaveError extends Error {
+  readonly statusCode: number
+  constructor(statusCode: number, message: string) {
+    super(message)
+    this.statusCode = statusCode
+  }
 }
 async function api(method: string, token?: string, data?: Save, rev?: number) {
   const headers: Record<string, string> = {}
@@ -126,23 +141,30 @@ async function api(method: string, token?: string, data?: Save, rev?: number) {
     signal: AbortSignal.timeout(12000),
   })
   if (!res.ok)
-    throw Error(
+    throw new SaveError(
+      res.status,
       (
         {
-          401: '请重新登录 Yahaha，检查档案是否仍已绑定',
-          404: '未找到存档，请核对同步码',
-          429: '操作过于频繁，请稍后再试',
-          409: '版本冲突',
-          413: '存档超出 256 KB，请导出备份并新建存档',
+          401: tr(
+            '请重新登录 Yahaha，检查档案是否仍已绑定',
+            'Sign in again and check that the profile is still linked.',
+          ),
+          404: tr('未找到存档，请核对同步码', 'Save not found. Check your sync code.'),
+          429: tr('操作过于频繁，请稍后再试', 'Too many attempts. Try again later.'),
+          409: tr('版本冲突', 'Version conflict'),
+          413: tr(
+            '存档超出 256 KB，请导出备份并新建存档',
+            'Save exceeds 256 KiB. Export a backup and start a new profile.',
+          ),
         } as Record<number, string>
-      )[res.status] || '云端不可用，请稍后重试',
+      )[res.status] || tr('云端不可用，请稍后重试', 'Cloud service unavailable. Try again later.'),
     )
   return (await res.json()) as { key: string; rev: number; data: Save }
 }
 export async function recover(text: string) {
   const code = text.startsWith('@') ? text : text.toLowerCase().replace(/[\s-]/g, '')
   if (!/^[0-9a-f]{32}$/.test(code) && !/^@[0-9a-f-]{36}$/.test(code))
-    throw Error('请输入完整的 32 位同步码')
+    throw Error(tr('请输入完整的 32 位同步码', 'Enter all 32 characters of the sync code.'))
   const old = state.slots.find((p) => p.key === code)
   if (old && !code.startsWith('@')) return activate(old.id)
   const r = await api('GET', code)
@@ -167,18 +189,18 @@ export async function connect(id = state.active) {
   const p = find(id)!
   if (p.key || busy.has(p.id)) return
   const r = await api('POST', undefined, p.data)
-  if (!r.key || !r.rev) throw Error('云端服务未启用')
+  if (!r.key || !r.rev) throw Error(tr('云端服务未启用', 'Cloud service is not enabled.'))
   replace(p.id, { key: r.key, rev: r.rev, dirty: find(p.id)?.data !== p.data })
   if (find(p.id)?.dirty) queue(p.id)
 }
 export function dropLinked(link?: string) {
   const slots = state.slots.filter((p) => !p.key?.startsWith('@') || (link && p.key !== '@' + link))
-  if (!slots.length) slots.push(fresh('小棋手'))
+  if (!slots.length) slots.push(fresh(tr('小棋手', 'Player')))
   setState({ slots, active: slots.some((p) => p.id === state.active) ? state.active : slots[0].id })
 }
 export async function disconnect(remove: boolean) {
   const p = find(state.active)!
-  if (!p.key || busy.has(p.id)) throw Error('同步中，请稍后再试')
+  if (!p.key || busy.has(p.id)) throw Error(tr('同步中，请稍后再试', 'Syncing. Try again shortly.'))
   if (remove) await api('DELETE', p.key, undefined, p.rev)
   statuses.delete(p.id)
   replace(p.id, { key: undefined, rev: undefined, dirty: false })
@@ -187,7 +209,7 @@ export async function sync(id: string) {
   const p = find(id)
   if (!p?.key || busy.has(id)) return
   busy.add(id)
-  statuses.set(id, '同步中')
+  statuses.delete(id)
   setState({})
   try {
     if (p.dirty) {
@@ -195,7 +217,7 @@ export async function sync(id: string) {
         const r = await api('PUT', p.key, p.data, p.rev)
         replace(id, { rev: r.rev, dirty: find(id)?.data !== p.data })
       } catch (e) {
-        if (!(e instanceof Error && e.message === '版本冲突')) throw e
+        if (!(e instanceof SaveError && e.statusCode === 409)) throw e
         const r = await api('GET', p.key)
         replace(id, { data: merge(find(id)!.data, validate(r.data)), rev: r.rev, dirty: true })
       }
@@ -212,7 +234,9 @@ export async function sync(id: string) {
   } catch (e) {
     statuses.set(
       id,
-      e instanceof Error && e.message.includes('存档') ? e.message : '同步失败，进度已留在本机',
+      e instanceof SaveError
+        ? e.message
+        : tr('同步失败，进度已留在本机', 'Sync failed. Progress is safe on this device.'),
     )
   } finally {
     busy.delete(id)

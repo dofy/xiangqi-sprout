@@ -1,3 +1,4 @@
+import { tr } from './language.ts'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import {
   ArrowLeft,
@@ -21,28 +22,45 @@ import { download, edit, useStore } from './store'
 import { uid, type Match } from './model'
 import { replay } from './course'
 import { Sticker } from './Art'
-const levels = ['启蒙', '简单', '进阶', '困难', '大师']
+const levels = () => [
+  tr('启蒙', 'Starter'),
+  tr('简单', 'Easy'),
+  tr('进阶', 'Medium'),
+  tr('困难', 'Hard'),
+  tr('大师', 'Master'),
+]
 export const stamp = (t: number) =>
-  new Date(t).toLocaleString('zh-CN', {
+  new Date(t).toLocaleString(tr('zh-CN', 'en-US'), {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   })
 function verdict(g: ReturnType<typeof replay>, m: Match) {
-  if (m.winner) return m.winner === 'draw' ? '和棋' : m.winner === m.side ? '你赢了！' : '对方获胜'
-  if (m.resigned) return '已认输'
-  if (g.isCheckmate()) return g.turn() === m.side ? '电脑获胜' : '你赢了！'
-  if (g.isStalemate()) return xiang ? (g.turn() === m.side ? '困毙负' : '困毙胜') : '逼和'
-  if (g.isThreefoldRepetition()) return '三次重复和棋'
-  if (g.isDrawByFiftyMoves()) return '50 回合和棋'
-  if (g.isDraw()) return '和棋'
+  if (m.winner)
+    return m.winner === 'draw'
+      ? tr('和棋', 'Draw')
+      : m.winner === m.side
+        ? tr('你赢了！', 'You won!')
+        : tr('对方获胜', 'Opponent wins')
+  if (m.resigned) return tr('已认输', 'Resigned')
+  if (g.isCheckmate())
+    return g.turn() === m.side ? tr('电脑获胜', 'Computer wins') : tr('你赢了！', 'You won!')
+  if (g.isStalemate())
+    return xiang
+      ? g.turn() === m.side
+        ? tr('困毙负', 'Loss by stalemate')
+        : tr('困毙胜', 'Win by stalemate')
+      : tr('逼和', 'Stalemate')
+  if (g.isThreefoldRepetition()) return tr('三次重复和棋', 'Draw by repetition')
+  if (g.isDrawByFiftyMoves()) return tr('50 回合和棋', '50-move draw')
+  if (g.isDraw()) return tr('和棋', 'Draw')
   return ''
 }
 export function exportPGN(m: Match, name: string) {
   const g = replay(DEFAULT_POSITION, m.moves)
   if (g instanceof XGame) {
-    const player = color(m.side) + '方　' + name.replace(/[\r\n]/g, ' ')
+    const player = (m.side === 'w' ? '红方　' : '黑方　') + name.replace(/[\r\n]/g, ' ')
     const result = verdict(g, m)
     const text = [player, scoreText(g.labels()), result && '结果　' + result].filter(Boolean).join('\n')
     return download('xiangqi-' + m.start + '.txt', text)
@@ -65,7 +83,7 @@ export function exportPGN(m: Match, name: string) {
         : g.isDraw()
           ? '1/2-1/2'
           : '*'
-  const ai = m.room ? 'Friend' : 'Stockfish 19 Lite (' + levels[m.level] + ')'
+  const ai = m.room ? 'Friend' : 'Stockfish 19 Lite (' + levels()[m.level] + ')'
   const player = name.replace(/[\\"\n\r]/g, ' ')
   g.setHeader('White', white ? player : ai)
   g.setHeader('Black', white ? ai : player)
@@ -148,10 +166,10 @@ export function Matches() {
   return (
     <main className="wrap">
       <div className="row spread">
-        <h1>对战大厅</h1>
+        <h1>{tr('对战大厅', 'Play')}</h1>
         <button className="secondary" onClick={() => (location.hash = 'room/' + uid())}>
           <Users />
-          好友对战
+          {tr('好友对战', 'Play a friend')}
         </button>
       </div>
       <div className="twocol">
@@ -159,13 +177,20 @@ export function Matches() {
           <div className="row">
             <Sticker i={1} />
             <div>
-              <h2>人机对战</h2>
-              <p>{xiang ? '棋芽象棋引擎' : 'Stockfish 19 Lite'} · 本机运行</p>
+              <h2>{tr('人机对战', 'Play the computer')}</h2>
+              <p>
+                {xiang ? tr('棋芽象棋引擎', 'Sprout Xiangqi engine') : 'Stockfish 19 Lite'}{' '}
+                {tr('· 本机运行', '· On this device')}
+              </p>
             </div>
           </div>
-          <b>选择执子</b>
+          <b>{tr('选择执子', 'Choose a side')}</b>
           <div className="row choices">
-            {[xiang ? '执红' : '执白', '执黑', '随机'].map((v, i) => (
+            {[
+              xiang ? tr('执红', 'Red') : tr('执白', 'White'),
+              tr('执黑', 'Black'),
+              tr('随机', 'Random'),
+            ].map((v, i) => (
               <button
                 key={v}
                 className={side === 'wb?'[i] ? 'selected' : ''}
@@ -175,9 +200,9 @@ export function Matches() {
               </button>
             ))}
           </div>
-          <b>对手难度</b>
+          <b>{tr('对手难度', 'Difficulty')}</b>
           <div className="row choices">
-            {levels.map((l, i) => (
+            {levels().map((l, i) => (
               <button className={level === i ? 'selected' : ''} key={i} onClick={() => set(i)}>
                 {l}
               </button>
@@ -185,29 +210,39 @@ export function Matches() {
           </div>
           <button className="primary" onClick={start}>
             <Swords />
-            开始对战
+            {tr('开始对战', 'Start game')}
           </button>
-          <small>每步自动保存，新棋局不会覆盖旧棋局。启蒙对手偶尔会随机落子。</small>
+          <small>
+            {tr(
+              '每步自动保存，新棋局不会覆盖旧棋局。启蒙对手偶尔会随机落子。',
+              'Every move is saved. New games keep your past games intact. The starter level sometimes plays a random move.',
+            )}
+          </small>
         </section>
         <section className="panel">
           <h2>
             <History />
-            我的棋局
+            {tr('我的棋局', 'My games')}
           </h2>
-          {!games.length && <p className="empty">你的第一盘棋会保存在这里。</p>}
+          {!games.length && (
+            <p className="empty">
+              {tr('你的第一盘棋会保存在这里。', 'Your first game will appear here.')}
+            </p>
+          )}
           {games.map(({ m, result }) => (
             <a key={m.id} className="item" href={(m.room ? '#room/' : '#play/') + m.id}>
               <Bot />
               <div>
                 <b>
-                  {m.room ? '好友' : levels[m.level]} · 执{color(m.side)} · {m.moves.length} 手
+                  {m.room ? tr('好友', 'Friend') : levels()[m.level]} {tr('· 执', ' · ')}
+                  {color(m.side)} · {m.moves.length} {tr('手', m.moves.length === 1 ? 'move' : 'moves')}
                 </b>
                 <small>
-                  {stamp(m.time)}　{result || '进行中'}
+                  {stamp(m.time)}　{result || tr('进行中', 'In progress')}
                 </small>
               </div>
               <span className="push link">
-                {result ? '回放' : '续下'}
+                {result ? tr('回放', 'Replay') : tr('续下', 'Resume')}
                 <ChevronRight />
               </span>
             </a>
@@ -270,7 +305,10 @@ export function Game({ m }: { m: Match }) {
         if (!move) return fail(true)
         if (asking) {
           hint([move.from, move.to])
-          message('推荐走法　' + (game instanceof XGame ? game.describe(move.san) : move.san))
+          message(
+            tr('推荐走法　', 'Suggested move · ') +
+              (game instanceof XGame ? game.describe(move.san) : move.san),
+          )
           ask(false)
         } else timer = window.setTimeout(() => play(move.san), Math.max(0, 480 - (Date.now() - start)))
       },
@@ -299,14 +337,17 @@ export function Game({ m }: { m: Match }) {
       <div className="crumb">
         <a href="#play">
           <ArrowLeft />
-          我的棋局
+          {tr('我的棋局', 'My games')}
         </a>
         {m.moves.length > 0 && (
           <a className="push" href={'#book/' + m.id}>
-            打谱猜招
+            {tr('打谱猜招', 'Study game')}
           </a>
         )}
-        <span className="push">自动保存 · {m.moves.length} 手</span>
+        <span className="push">
+          {tr('自动保存 ·', 'Autosaved · ')} {m.moves.length}{' '}
+          {tr('手', m.moves.length === 1 ? 'move' : 'moves')}
+        </span>
       </div>
       <div className="stage">
         <div className="playfield">
@@ -321,8 +362,14 @@ export function Game({ m }: { m: Match }) {
             onInvalid={() =>
               message(
                 xiang
-                  ? '这步不能走，请检查落点和将帅是否安全。'
-                  : '走法不合法，请检查落点或王是否安全。',
+                  ? tr(
+                      '这步不能走，请检查落点和将帅是否安全。',
+                      'Illegal move. Check the destination and your general’s safety.',
+                    )
+                  : tr(
+                      '走法不合法，请检查落点或王是否安全。',
+                      'Illegal move. Check the square and your king’s safety.',
+                    ),
               )
             }
           />
@@ -342,16 +389,19 @@ export function Game({ m }: { m: Match }) {
         <section className="panel coach">
           <h2>
             <Bot />
-            {xiang ? '棋芽' : 'Stockfish'} · {levels[m.level]}
+            {xiang ? tr('棋芽', 'Sprout') : 'Stockfish'} · {levels()[m.level]}
           </h2>
           <p>
-            {d.name} 执{color(m.side)}　{stamp(m.start)}
+            {d.name} {tr('执', ' · ')}
+            {color(m.side)}　{stamp(m.start)}
           </p>
           <div className="task" role="status">
             <b>
               {!live
-                ? '回放 · 第 ' + index + ' 手'
-                : result || (game.isCheck() ? '将军！' : '') + (ai ? '电脑思考中…' : '轮到你走')}
+                ? tr('回放 · 第 ', 'Replay · Move ') + index + tr(' 手', '')
+                : result ||
+                  (game.isCheck() ? tr('将军！', 'Check!') : '') +
+                    (ai ? tr('电脑思考中…', 'Computer thinking…') : tr('轮到你走', 'Your turn'))}
             </b>
             {failure ? (
               <button
@@ -360,12 +410,12 @@ export function Game({ m }: { m: Match }) {
                   if (!ai) ask(true)
                 }}
               >
-                引擎加载失败，点击重试
+                {tr('引擎加载失败，点击重试', 'Engine failed to load. Retry')}
               </button>
             ) : asking ? (
-              '正在计算提示…'
+              tr('正在计算提示…', 'Finding a hint…')
             ) : (
-              msg || (index > 0 && '上一步　' + labels[index - 1])
+              msg || (index > 0 && tr('上一步　', 'Last move · ') + labels[index - 1])
             )}
           </div>
           <div
@@ -386,42 +436,55 @@ export function Game({ m }: { m: Match }) {
             ))}
           </div>
           <div className="row spread">
-            <button aria-label="回到开局" disabled={!index} onClick={() => review(0)}>
+            <button
+              aria-label={tr('回到开局', 'First move')}
+              disabled={!index}
+              onClick={() => review(0)}
+            >
               <ChevronsLeft />
             </button>
-            <button aria-label="上一步" disabled={!index} onClick={() => review(index - 1)}>
+            <button
+              aria-label={tr('上一步', 'Previous')}
+              disabled={!index}
+              onClick={() => review(index - 1)}
+            >
               <ChevronLeft />
             </button>
-            <button aria-label="下一步" disabled={live} onClick={() => review(index + 1)}>
+            <button aria-label={tr('下一步', 'Next')} disabled={live} onClick={() => review(index + 1)}>
               <ChevronRight />
             </button>
-            <button aria-label="最新局面" disabled={live} onClick={() => review(m.moves.length)}>
+            <button
+              aria-label={tr('最新局面', 'Latest position')}
+              disabled={live}
+              onClick={() => review(m.moves.length)}
+            >
               <ChevronsRight />
             </button>
           </div>
           <div className="row navfoot">
             <button className="secondary" onClick={() => exportPGN(m, d.name)}>
               <Download />
-              {xiang ? '导出棋谱' : '导出 PGN'}
+              {xiang ? tr('导出棋谱', 'Export game') : tr('导出 PGN', 'Export PGN')}
             </button>
             {!live ? (
               <button className="primary" onClick={() => review(m.moves.length)}>
                 <Play />
-                返回最新
+                {tr('返回最新', 'Back to live game')}
               </button>
             ) : result ? (
               <a href="#play" className="primary">
-                再来一局
+                {tr('再来一局', 'Play again')}
               </a>
             ) : (
               <button
                 className="secondary"
                 onClick={() => {
-                  if (confirm('确认认输并结束这盘棋？')) save(m.moves, true)
+                  if (confirm(tr('确认认输并结束这盘棋？', 'Resign and end this game?')))
+                    save(m.moves, true)
                 }}
               >
                 <Flag />
-                认输
+                {tr('认输', 'Resign')}
               </button>
             )}
           </div>

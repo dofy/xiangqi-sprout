@@ -1,3 +1,4 @@
+import { inEnglish } from './language.ts'
 import { Xiangqi } from 'elephantops/xiangqi'
 import { INITIAL_FEN, parseFen, makeFen } from 'elephantops/fen'
 import { parseUci, makeUci, makeSquare, parseSquare } from 'elephantops/util'
@@ -29,6 +30,14 @@ export function pointName(square: string) {
   const row = Math.floor(n / 9),
     red = row < 5
   const distance = red ? row : 9 - row
+  if (inEnglish()) {
+    const side = red ? 'Red' : 'Black'
+    if (n % 9 === 4 && distance === 1) return side + ' palace center'
+    const file = side + ' file ' + (red ? 9 - (n % 9) : (n % 9) + 1)
+    if (!distance) return file + ' on the back rank'
+    if (distance === 4) return file + ' at the river'
+    return file + ', ' + distance + (distance === 1 ? ' step' : ' steps') + ' from the back rank'
+  }
   const side = red ? '红方' : '黑方'
   if (n % 9 === 4 && distance === 1) return side + '九宫的中心'
   const file = side + fileLabel(n % 9, red) + '路'
