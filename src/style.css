@@ -1598,7 +1598,8 @@ input {
   transform: none;
 }
 .xb button:focus-visible {
-  outline-offset: -2px;
+  outline-offset: 1px;
+  z-index: 1;
 }
 .xb button:disabled {
   opacity: 1;
@@ -1632,33 +1633,79 @@ input {
 .disc.s2.black {
   background: #243d4a;
 }
-.xb button:hover:not(:disabled),
-.xb .recent {
-  background: #18a77344;
+.xb button:hover:not(:disabled) {
+  background-color: transparent;
 }
-.xb button.focus,
-.xb button.focus:hover {
-  background: #ffba14;
-  box-shadow: 0 0 0 0.45cqw #f9b00e;
+@media (hover: hover) {
+  .xb button:hover:not(:disabled, .origin, .focus, .incheck) {
+    background-color: #18a77326;
+  }
 }
-.xb .can:after {
+.xb .recent:not(.focus, .origin, .can)::before {
+  content: '';
+  position: absolute;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.48cqw solid #18775ba6;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.xb .recent:has(.disc)::before {
+  width: 100%;
+  background: #18a77338;
+  z-index: -1;
+}
+.xmark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.xb button.origin,
+.xb button.origin:hover {
+  background: #ffd365;
+}
+.xb .can:not(.focus):after {
   content: '';
   position: absolute;
   box-sizing: border-box;
-  width: 28%;
+  width: 25%;
   aspect-ratio: 1;
-  background: #25825b;
+  background: #169374;
+  border: max(1px, 0.35cqw) solid #086553;
+  box-shadow: 0 0 0 max(1px, 0.38cqw) #fffced;
   border-radius: 50%;
   pointer-events: none;
 }
-.xb .can:has(.disc):after {
+.xb .can:not(.focus):has(.disc):after {
   width: 100%;
-  border: max(2px, 0.68cqw) solid #e48826;
+  border: max(2px, 0.68cqw) solid #d8512f;
   background: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xtarget {
+    animation: mark-target 260ms ease-out;
+  }
+}
+@keyframes mark-target {
+  from {
+    opacity: 0.3;
+    transform: scale(1.14);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 .xb button.incheck,
 .xb button.incheck:hover {
   background: #e63228;
+}
+.incheck .xorigin circle {
+  stroke: #e63228;
 }
 .xfile {
   position: absolute;

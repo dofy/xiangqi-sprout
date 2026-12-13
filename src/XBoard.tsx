@@ -25,6 +25,29 @@ export function Disc({ text, black, skin }: { text: string; black: boolean; skin
   )
 }
 
+// Leave the files and ranks visible between the four corners, like the
+// intersection marks on a wooden Xiangqi board. Open wider around a piece.
+function Target({ occupied }: { occupied: boolean }) {
+  const corners = occupied
+    ? 'M25 6H13Q6 6 6 13V25 M75 6H87Q94 6 94 13V25 M6 75V87Q6 94 13 94H25 M75 94H87Q94 94 94 87V75'
+    : 'M37 19H25Q19 19 19 25V37 M63 19H75Q81 19 81 25V37 M19 63V75Q19 81 25 81H37 M63 81H75Q81 81 81 75V63'
+  return (
+    <svg className="xmark xtarget" viewBox="0 0 100 100" aria-hidden="true" strokeLinecap="round">
+      {!occupied && <circle cx="50" cy="50" r="38" fill="#34bc902e" />}
+      <path d={corners} fill="none" stroke="#fffced" strokeWidth="13" />
+      <path d={corners} fill="none" stroke="#05765e" strokeWidth="7.5" />
+      {!occupied && (
+        <g strokeLinejoin="round">
+          <path d="M50 29 71 50 50 71 29 50Z" fill="#ffbc27" stroke="#fffced" strokeWidth="11" />
+          <path d="M50 29 71 50 50 71 29 50Z" fill="#ffbc27" stroke="#80451e" strokeWidth="4.5" />
+          <path d="M36 50 50 36 64 50 50 45Z" fill="#fff4a9" />
+          <path d="M36 50 50 64 64 50 50 56Z" fill="#ed8316" />
+        </g>
+      )}
+    </svg>
+  )
+}
+
 export function XBoard({
   game: g,
   flipped,
@@ -39,6 +62,9 @@ export function XBoard({
   const game = g as XGame
   const [sel, pick] = useState('')
   const destinations = sel ? game.moves({ square: sel }) : []
+  // A board-location exercise has a target only. Move hints supply [from, to].
+  const from = highlight.length === 2 ? highlight[0] : undefined
+  const target = !sel || sel === from ? highlight.at(-1) : undefined
   const prev = parseUci(game.line.at(-1) || '')
   function click(s: string) {
     if (onSquare) return onSquare(s)
@@ -85,6 +111,18 @@ export function XBoard({
           const s = makeSquare(file + 9 * (9 - Math.floor(i / 9)))
           const p = game.get(s)
           const label = p ? chars[p.role][+(p.color === 'black')] : ''
+          const origin = (sel || from) === s
+          const goal = target === s
+          const legal = destinations.some((m) => m.to === s)
+          let cue = ''
+          if (goal && onSquare) cue = tr('，目标交叉点', ', target intersection')
+          else if (goal)
+            cue = p
+              ? tr('，建议吃子', ', suggested capture')
+              : tr('，推荐落点', ', suggested destination')
+          else if (origin)
+            cue = sel ? tr('，已选中', ', selected') : tr('，建议移动', ', suggested piece')
+          else if (legal) cue = p ? tr('，可吃', ', can capture') : tr('，可走', ', legal move')
           return (
             <button
               key={s}
@@ -93,15 +131,17 @@ export function XBoard({
                 (p
                   ? (p.color === 'red' ? tr('，红', ', Red ') : tr('，黑', ', Black ')) +
                     tr(label, p.role === 'king' ? 'general' : p.role === 'pawn' ? 'soldier' : p.role)
-                  : '')
+                  : '') +
+                cue
               }
               data-square={s}
               disabled={disabled}
               onClick={() => click(s)}
               className={[
                 prev && (makeSquare(prev.from) === s || makeSquare(prev.to) === s) ? 'recent' : '',
-                destinations.some((m) => m.to === s) ? 'can' : '',
-                sel === s || highlight.includes(s) ? 'focus' : '',
+                legal ? 'can' : '',
+                origin ? 'origin' : '',
+                goal ? 'focus' : '',
                 p?.role === 'king' && game.pos.turn === p.color && game.isCheck() ? 'incheck' : '',
               ].join(' ')}
             >
@@ -114,6 +154,26 @@ export function XBoard({
                 </span>
               )}
               {p && <Disc text={label} black={p.color === 'black'} skin={pieces} />}
+              {origin && (
+                <svg className="xmark xorigin" viewBox="0 0 100 100" aria-hidden="true" fill="none">
+                  <circle cx="50" cy="50" r="48" stroke="#71421e" strokeWidth="10" />
+                  <circle cx="50" cy="50" r="48" stroke="#ffb716" strokeWidth="5.5" />
+                  <path
+                    d="M12 21A48 48 0 0 1 88 21"
+                    stroke="#ffe794"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M12 3 21 12 12 21 3 12Z M88 3 97 12 88 21 79 12Z M12 79 21 88 12 97 3 88Z M88 79 97 88 88 97 79 88Z"
+                    fill="#ffca3d"
+                    stroke="#814712"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              {goal && <Target occupied={!!p} />}
             </button>
           )
         })}

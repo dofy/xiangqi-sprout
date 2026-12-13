@@ -23,6 +23,7 @@
 
 - **Learn at your own pace.** Pick any lesson on the course map, search the list or follow a chapter in order. You can skip a lesson and come back later.
 - **Practice on the board.** Select a piece, then a legal destination. Ask for a second hint to see the exact move. Shuffle drills or revisit past mistakes.
+- **Read the hints.** A gold rim marks the piece to move. Green corners frame the destination, with a gold diamond on an empty intersection. After you select a piece, green dots show other legal moves and red rings show captures.
 - **Study a game.** Step through a game or let it play automatically. Pause at a turning point and try to predict the next move. Compare your choice with the recorded move, then play on.
 
 <details>
