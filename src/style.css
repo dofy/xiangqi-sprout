@@ -1552,14 +1552,6 @@ input {
     max-width: 100%;
   }
 }
-select {
-  padding: 12px;
-  background: white;
-  border: 1px solid #bad5cc;
-  border-radius: 12px;
-  font: inherit;
-  color: inherit;
-}
 .xsample .disc {
   width: 36px;
   font-size: 24px;

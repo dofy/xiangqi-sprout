@@ -1,3 +1,4 @@
+import { ConfirmButton, ShareButton } from './ui/Actions'
 import { useNotice } from './useNotice'
 import { tr } from './language.ts'
 import { useEffect, useState, useRef } from 'react'
@@ -26,7 +27,6 @@ export function Friend({ id }: { id: string }) {
   const [flip, toggle] = useState(reverse)
   const [info, say] = useNotice(() => tr('正在连接房间…', 'Connecting…'))
   const [text, notice] = useNotice()
-  const [copied, copy] = useState(false)
   const client = useRef<WebSocket | null>(null)
   const [cursor, seek] = useState<number | null>(null)
   useEffect(() => {
@@ -170,20 +170,15 @@ export function Friend({ id }: { id: string }) {
                     : tr('请把邀请链接发给好友', 'Send the invite link to a friend.'))}
           </b>
           {!info && !room?.winner && (
-            <button
+            <ShareButton
               className="primary"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(link)
-                  copy(true)
-                } catch {
-                  prompt(tr('邀请链接', 'Invite link'), link)
-                }
-              }}
+              link={link}
+              label={tr('复制邀请链接', 'Copy invite')}
+              copied={tr('已复制邀请链接', 'Invite copied')}
+              title={tr('邀请链接', 'Invite link')}
             >
               <Copy />
-              {copied ? tr('已复制邀请链接', 'Invite copied') : tr('复制邀请链接', 'Copy invite')}
-            </button>
+            </ShareButton>
           )}
           <small>
             {tr(
@@ -215,15 +210,16 @@ export function Friend({ id }: { id: string }) {
             </button>
           </div>
           {room?.joined && !room.winner && (
-            <button
+            <ConfirmButton
               disabled={!live || !!info}
-              onClick={() => {
-                if (confirm(tr('确认认输？', 'Resign this game?'))) send({ resign: true })
+              label={tr('认输', 'Resign')}
+              message={tr('确认认输？', 'Resign this game?')}
+              onConfirm={() => {
+                send({ resign: true })
               }}
             >
               <Flag />
-              {tr('认输', 'Resign')}
-            </button>
+            </ConfirmButton>
           )}
         </div>
       </div>

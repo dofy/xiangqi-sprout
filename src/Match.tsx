@@ -1,3 +1,4 @@
+import { ConfirmButton } from './ui/Actions'
 import { useNotice } from './useNotice'
 import { tr } from './language.ts'
 import { useEffect, useState, useMemo, useRef } from 'react'
@@ -478,16 +479,16 @@ export function Game({ m }: { m: Match }) {
                 {tr('再来一局', 'Play again')}
               </a>
             ) : (
-              <button
+              <ConfirmButton
                 className="secondary"
-                onClick={() => {
-                  if (confirm(tr('确认认输并结束这盘棋？', 'Resign and end this game?')))
-                    save(m.moves, true)
+                label={tr('认输', 'Resign')}
+                message={tr('确认认输并结束这盘棋？', 'Resign and end this game?')}
+                onConfirm={() => {
+                  save(m.moves, true)
                 }}
               >
                 <Flag />
-                {tr('认输', 'Resign')}
-              </button>
+              </ConfirmButton>
             )}
           </div>
         </section>

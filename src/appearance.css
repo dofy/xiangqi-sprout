@@ -5,17 +5,6 @@
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
-.preferences label {
-  font-weight: 650;
-  min-width: 0;
-}
-.preferences select {
-  width: 100%;
-  margin-top: 8px;
-  font-size: 15px;
-  font-weight: 500;
-  padding-inline: 8px;
-}
 :root[data-color='dark'] {
   --primary: #70e5bd;
   --sub: #abc5c1;
@@ -38,7 +27,6 @@
   :is(
     .actions > button:not(.profile),
     input:not([type='checkbox'], [type='range'], [type='file']),
-    select,
     .import textarea,
     .history > span,
     .history button,
@@ -177,4 +165,206 @@ html:lang(en) .sectionTitle .progress span {
 }
 html:lang(en) .grid .chapter {
   align-items: stretch;
+}
+/* The controls follow the application theme, independently of the board skin. */
+.picker {
+  --pick-accent: var(--primary);
+  --pick-muted: #526f70;
+  --pick-ink: #1d4146;
+  --pick-selected: #e2f6ed;
+  --pick-border: #bad5cc;
+  --pick-surface: #fff;
+}
+:root[data-color='dark'] .picker {
+  --pick-ink: #ebf7f2;
+  --pick-muted: var(--sub);
+  --pick-selected: #1d4a40;
+  --pick-border: #496a64;
+  --pick-surface: var(--control);
+}
+.modal .picker .pick-trigger {
+  min-height: 48px;
+}
+.modal .picker .pick-menu {
+  font-size: 15px;
+}
+.modal .picker .pick-check,
+.modal .picker .pick-chevron {
+  width: 18px;
+  height: 18px;
+}
+.modal .picker .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+}
+.preferences > div {
+  min-width: 0;
+}
+.preferences b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.preferences .lucide {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+}
+.preferences .pick-trigger {
+  font-size: 15px;
+  padding-inline: 12px;
+}
+.preferences .pick-trigger > svg:not(.pick-chevron) {
+  display: none;
+}
+.modal .picker .pick-menu [role='option'] {
+  min-height: 44px;
+}
+.modal .picker .pick-menu .pick-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.modal .picker .pick-menu .pick-detail {
+  font-size: 12px;
+}
+.modal .picker .pick-trigger .pick-detail {
+  font-size: 13px;
+}
+@media (max-width: 360px) {
+  .modal .picker .pick-trigger {
+    padding: 8px 12px;
+  }
+  .modal .picker .pick-menu [role='option'] {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+}
+.reverse-control {
+  position: relative;
+  cursor: pointer;
+  min-height: 36px;
+}
+.reverse-control input {
+  position: absolute;
+  opacity: 0;
+  width: 42px;
+  height: 24px;
+  cursor: pointer;
+  margin: 0;
+}
+.reverse-track {
+  display: flex;
+  align-items: center;
+  background: #829b99;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 24px;
+  flex: none;
+}
+.reverse-track:after {
+  content: '';
+  background: white;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #021d2450;
+}
+.reverse-control input:checked + span {
+  background: #108462;
+}
+.reverse-control input:checked + span:after {
+  transform: translateX(18px);
+}
+.reverse-control input:focus-visible + span,
+.upload:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reverse-track:after {
+    transition: transform 0.15s ease;
+  }
+}
+input.sprout-slider {
+  cursor: pointer;
+  appearance: none;
+  min-width: 0;
+  height: 32px;
+  background: linear-gradient(to right, var(--primary) var(--fill), var(--line) var(--fill)) center /
+    100% 7px no-repeat;
+  border: 0;
+  border-radius: 8px;
+  margin: 0;
+}
+input.sprout-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--primary);
+  border-radius: 50%;
+  border: 2px solid var(--pick-surface, white);
+  box-shadow: 0 1px 4px #082f3250;
+}
+input.sprout-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--primary);
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 4px #082f3250;
+}
+.action-dialog .modal h2 {
+  font-size: 21px;
+}
+.action-dialog .modal .action-message {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+}
+.action-dialog .action-message svg {
+  color: var(--primary);
+  margin-top: 3px;
+}
+.action-dialog .action-buttons {
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.action-dialog .action-buttons button {
+  padding: 10px 16px;
+  min-height: 44px;
+  height: auto;
+  justify-content: center;
+}
+.action-buttons .confirm-action {
+  background: #b73d32;
+  color: white;
+  border-radius: 14px;
+  box-shadow: 0 3px #88251f;
+}
+:root .action-dialog .action-buttons .confirm-action:hover {
+  background: #982c25;
+}
+.action-dialog input {
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .modal .picker .pick-menu [role='option']:has(.pick-detail) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 9px;
+  }
+  .modal .picker .pick-menu [role='option']:has(.pick-detail) > span:first-child {
+    grid-row: 1/3;
+  }
+  .modal .picker .pick-menu .pick-detail {
+    grid-area: 2/2;
+  }
+  .modal .picker .pick-menu [role='option']:has(.pick-detail) .pick-check {
+    grid-area: 1/3/3;
+  }
 }

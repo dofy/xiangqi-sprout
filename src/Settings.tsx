@@ -1,6 +1,14 @@
+import { ConfirmButton } from './ui/Actions'
+import { Picker } from './ui/SelectField'
+import { Slider } from './ui/Slider'
 import { tr } from './language.ts'
 import { useState, useEffect, useRef } from 'react'
 import {
+  Globe,
+  Languages,
+  Monitor,
+  Sun,
+  Moon,
   Check,
   Cloud,
   CloudOff,
@@ -82,7 +90,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const chosen = slots.find((s) => s.id === selected && !s.key?.startsWith('@'))
   const [secret, input] = useState('')
   const [busy, wait] = useState(false)
-  const [error, alert] = useState('')
+  const [error, feedback] = useState('')
   const [shown, show] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -90,17 +98,17 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   }, [])
   function back() {
     page('users')
-    alert('')
+    feedback('')
     input('')
     show(false)
   }
   async function task(f: () => Promise<void>) {
     wait(true)
-    alert('')
+    feedback('')
     try {
       await f()
     } catch (e) {
-      alert(
+      feedback(
         e instanceof Error && e.message.length < 65
           ? e.message
           : tr('操作未完成，请检查文件或网络', 'Check the file or your connection.'),
@@ -120,6 +128,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   return (
     <dialog
       ref={dialog}
+      aria-labelledby="settings-heading"
       onCancel={close}
       onClick={(e) => {
         if (e.target === dialog.current) close()
@@ -127,7 +136,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
     >
       <div className="modal stack">
         <div className="row spread">
-          <h2>
+          <h2 id="settings-heading">
             {
               {
                 style: tr('外观与声音', 'Appearance & sound'),
@@ -174,11 +183,16 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                       {a.name}
                       <ChevronRight />
                     </button>
-                    <button
+                    <ConfirmButton
                       disabled={busy}
-                      onClick={() => {
+                      label={tr('解绑', 'Unlink')}
+                      message={tr(
+                        '解除此档案与账号的关联？请确认已备份同步码。',
+                        'Unlink this profile? Make sure you have a copy of its sync code.',
+                      )}
+                      onConfirm={() => {
                         if (slots.some((p) => p.key === '@' + a.id && p.dirty)) {
-                          alert(
+                          feedback(
                             tr(
                               '有改动尚未同步，请同步后再解绑',
                               'Sync pending changes before unlinking.',
@@ -186,22 +200,12 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                           )
                           return
                         }
-                        if (
-                          confirm(
-                            tr(
-                              '解除此档案与账号的关联？请确认已备份同步码。',
-                              'Unlink this profile? Make sure you have a copy of its sync code.',
-                            ),
-                          )
-                        )
-                          void task(async () => {
-                            await action('unbind', { 'X-Profile': a.id })
-                            dropLinked(a.id)
-                          })
+                        void task(async () => {
+                          await action('unbind', { 'X-Profile': a.id })
+                          dropLinked(a.id)
+                        })
                       }}
-                    >
-                      {tr('解绑', 'Unlink')}
-                    </button>
+                    ></ConfirmButton>
                   </div>
                 ))}
                 <b>{tr('绑定棋手档案', 'Link a player profile')}</b>
@@ -211,25 +215,36 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                     'Select a profile. For a local player, turn on cloud sync first. Enter its sync code to confirm.',
                   )}
                 </small>
-                <select
-                  aria-label={tr('待绑定档案', 'Profile to link')}
+                <Picker
+                  label={tr('待绑定档案', 'Profile to link')}
                   value={selected}
-                  onChange={(e) => {
-                    pick(e.target.value)
+                  disabled={busy}
+                  onPick={(id) => {
+                    pick(id)
                     input('')
                     show(false)
-                    alert('')
+                    feedback('')
                   }}
-                >
-                  <option value="">{tr('选择要绑定的棋手', 'Select a player')}</option>
-                  {slots
-                    .filter((s) => !s.key?.startsWith('@'))
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.data.name} · {s.key ? tr('云存档', 'Cloud save') : tr('仅本机', 'Local only')}
-                      </option>
-                    ))}
-                </select>
+                  options={[
+                    {
+                      value: '',
+                      label: tr('选择要绑定的棋手', 'Select a player'),
+                      icon: <UserPlus aria-hidden="true" />,
+                    },
+                    ...slots
+                      .filter((s) => !s.key?.startsWith('@'))
+                      .map((s) => ({
+                        value: s.id,
+                        label: s.data.name,
+                        icon: (
+                          <span aria-hidden="true">
+                            <Avatar i={s.data.avatar} />
+                          </span>
+                        ),
+                        detail: s.key ? tr('云存档', 'Cloud save') : tr('仅本机', 'Local only'),
+                      })),
+                  ]}
+                />
                 {chosen && !chosen.key && (
                   <button
                     className="primary"
@@ -288,7 +303,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                           show(false)
                           pick('')
                           input('')
-                          alert(tr('已绑定', 'Linked'))
+                          feedback(tr('已绑定', 'Linked'))
                         })
                       }
                     >
@@ -350,25 +365,44 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
         ) : mode === 'style' ? (
           <>
             <div className="preferences">
-              <label>
-                {tr('语言', 'Language')}
-                <select
-                  data-preference="language"
-                  defaultValue={document.documentElement.dataset.language}
-                >
-                  <option value="auto">{tr('跟随浏览器', 'Browser default')}</option>
-                  <option value="zh">中文</option>
-                  <option value="en">English</option>
-                </select>
-              </label>
-              <label>
-                {tr('外观', 'Theme')}
-                <select data-preference="theme" defaultValue={document.documentElement.dataset.theme}>
-                  <option value="auto">{tr('跟随系统', 'System')}</option>
-                  <option value="light">{tr('浅色', 'Light')}</option>
-                  <option value="dark">{tr('深色', 'Dark')}</option>
-                </select>
-              </label>
+              <div>
+                <b>
+                  <Languages aria-hidden="true" />
+                  {tr('语言', 'Language')}
+                </b>
+                <Picker
+                  label={tr('语言', 'Language')}
+                  preference="language"
+                  options={[
+                    {
+                      value: 'auto',
+                      label: tr('跟随浏览器', 'Browser default'),
+                      icon: <Globe aria-hidden="true" />,
+                    },
+                    { value: 'zh', label: '中文' },
+                    { value: 'en', label: 'English' },
+                  ]}
+                />
+              </div>
+              <div>
+                <b>
+                  <Monitor aria-hidden="true" />
+                  {tr('外观', 'Theme')}
+                </b>
+                <Picker
+                  label={tr('外观', 'Theme')}
+                  preference="theme"
+                  options={[
+                    {
+                      value: 'auto',
+                      label: tr('跟随系统', 'System'),
+                      icon: <Monitor aria-hidden="true" />,
+                    },
+                    { value: 'light', label: tr('浅色', 'Light'), icon: <Sun aria-hidden="true" /> },
+                    { value: 'dark', label: tr('深色', 'Dark'), icon: <Moon aria-hidden="true" /> },
+                  ]}
+                />
+              </div>
             </div>
             <b>{tr('棋盘皮肤', 'Board themes')}</b>
             <div className="row choices">
@@ -422,25 +456,25 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
             <label className="row">
               <Volume2 />
               {tr('音效', 'Sound')}
-              <input
-                type="range"
-                aria-label={tr('音量', 'Volume')}
-                min={0}
+              <Slider
+                label={tr('音量', 'Volume')}
                 max={100}
                 value={muted ? 0 : volume * 100}
-                onChange={(e) => {
-                  const volume = +e.target.value / 100
+                onChange={(next) => {
+                  const volume = next / 100
                   setState({ volume, muted: volume === 0 })
                   sound(volume)
                 }}
               />
             </label>
-            <label className="row">
+            <label className="row reverse-control">
               <input
                 type="checkbox"
+                role="switch"
                 checked={reverse}
                 onChange={() => setState({ reverse: !reverse })}
               />
+              <span aria-hidden="true" className="reverse-track" />
               {tr('默认从对手视角看棋盘', 'Start from the opponent’s side')}
             </label>
             <small>
@@ -592,7 +626,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                         onClick={() =>
                           void task(async () => {
                             await navigator.clipboard.writeText(profile.key!)
-                            alert(tr('同步码已复制', 'Sync code copied'))
+                            feedback(tr('同步码已复制', 'Sync code copied'))
                           })
                         }
                       >
@@ -617,46 +651,39 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 </button>
                 {!viaSession && (
                   <>
-                    <button
-                      onClick={() => {
-                        if (
-                          confirm(
-                            tr(
-                              '停止此设备的同步？请先保存同步码。本地与云端数据都会保留。',
-                              'Stop syncing on this device? Save your code first. Both local and cloud copies will remain.',
-                            ),
-                          )
-                        )
-                          void task(async () => {
-                            await disconnect(false)
-                            back()
-                          })
+                    <ConfirmButton
+                      disabled={busy}
+                      label={tr('停止同步', 'Stop syncing')}
+                      message={tr(
+                        '停止此设备的同步？请先保存同步码。本地与云端数据都会保留。',
+                        'Stop syncing on this device? Save your code first. Both local and cloud copies will remain.',
+                      )}
+                      onConfirm={() => {
+                        void task(async () => {
+                          await disconnect(false)
+                          back()
+                        })
                       }}
                     >
                       <CloudOff />
-                      {tr('停止同步', 'Stop syncing')}
-                    </button>
-                    <button
+                    </ConfirmButton>
+                    <ConfirmButton
                       className="danger"
                       disabled={busy}
-                      onClick={() => {
-                        if (
-                          confirm(
-                            tr(
-                              '永久删除这份云端存档？本地副本会保留，旧同步码将失效。',
-                              'Delete this cloud save permanently? The local copy stays, but the code will stop working.',
-                            ),
-                          )
-                        )
-                          void task(async () => {
-                            await disconnect(true)
-                            back()
-                          })
+                      label={tr('删除云端副本', 'Delete cloud copy')}
+                      message={tr(
+                        '永久删除这份云端存档？本地副本会保留，旧同步码将失效。',
+                        'Delete this cloud save permanently? The local copy stays, but the code will stop working.',
+                      )}
+                      onConfirm={() => {
+                        void task(async () => {
+                          await disconnect(true)
+                          back()
+                        })
                       }}
                     >
                       <Trash2 />
-                      {tr('删除云端副本', 'Delete cloud copy')}
-                    </button>
+                    </ConfirmButton>
                   </>
                 )}
               </>
@@ -740,28 +767,23 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               {tr('保存', 'Save')}
             </button>
             {mode === 'edit' && (
-              <button
+              <ConfirmButton
                 className="danger"
-                onClick={() => {
-                  if (
-                    confirm(
-                      tr(
-                        '移除本机存档及其中的所有棋局？仅本机的进度将丢失。云端副本不受影响。',
-                        'Remove this profile and all its local games? Unsynced progress will be lost. The cloud copy will remain.',
-                      ),
-                    )
-                  ) {
-                    const rest = slots.filter((s) => s.id !== profile.id)
-                    if (!rest.length) rest.push(fresh(tr('小棋手', 'Player')))
-                    setState({ slots: rest, active: rest[0].id })
-                    location.hash = 'home'
-                    close()
-                  }
+                label={tr('移除本机存档', 'Remove local copy')}
+                message={tr(
+                  '移除本机存档及其中的所有棋局？仅本机的进度将丢失。云端副本不受影响。',
+                  'Remove this profile and all its local games? Unsynced progress will be lost. The cloud copy will remain.',
+                )}
+                onConfirm={() => {
+                  const rest = slots.filter((s) => s.id !== profile.id)
+                  if (!rest.length) rest.push(fresh(tr('小棋手', 'Player')))
+                  setState({ slots: rest, active: rest[0].id })
+                  location.hash = 'home'
+                  close()
                 }}
               >
                 <Trash2 />
-                {tr('移除本机存档', 'Remove local copy')}
-              </button>
+              </ConfirmButton>
             )}
           </>
         )}

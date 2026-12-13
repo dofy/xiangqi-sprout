@@ -1,3 +1,4 @@
+import { Slider } from './ui/Slider'
 import { useNotice } from './useNotice'
 import { translate } from './content.ts'
 import { tr } from './language.ts'
@@ -296,14 +297,7 @@ function Viewer({ score: s }: { score: Score }) {
         <section className="panel coach score">
           <h2>{s.title}</h2>
           <p>{s.intro}</p>
-          <input
-            aria-label={tr('棋谱进度', 'Replay progress')}
-            type="range"
-            min={0}
-            max={n}
-            value={i}
-            onChange={(e) => step(+e.target.value)}
-          />
+          <Slider label={tr('棋谱进度', 'Replay progress')} max={n} value={i} onChange={step} />
           <div className="row spread">
             <b>
               {tr('第', 'Move ')} {i} / {n} {tr('手', '')}
