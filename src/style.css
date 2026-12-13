@@ -560,6 +560,11 @@ dialog {
   color: #408571;
   font-weight: 750;
 }
+.game-action {
+  flex: none;
+  gap: 4px;
+  white-space: nowrap;
+}
 .item .push {
   color: #8a9f9e;
 }

@@ -243,9 +243,9 @@ export function Matches() {
                   {stamp(m.time)}　{result || tr('进行中', 'In progress')}
                 </small>
               </div>
-              <span className="push link">
+              <span className="push link row game-action">
                 {result ? tr('回放', 'Replay') : tr('续下', 'Resume')}
-                <ChevronRight />
+                <ChevronRight aria-hidden="true" />
               </span>
             </a>
           ))}
