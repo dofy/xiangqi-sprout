@@ -1,3 +1,4 @@
+import { useNotice } from './useNotice'
 import { tr } from './language.ts'
 import { useEffect, useState, useRef } from 'react'
 import { ArrowLeft, Copy, Flag, Users, RotateCcw } from 'lucide-react'
@@ -23,8 +24,8 @@ export function Friend({ id }: { id: string }) {
   const saved = d.games.find((g) => g.id === id && g.room)
   const [room, set] = useState<Update>()
   const [flip, toggle] = useState(reverse)
-  const [info, say] = useState(tr('正在连接房间…', 'Connecting…'))
-  const [text, notice] = useState('')
+  const [info, say] = useNotice(() => tr('正在连接房间…', 'Connecting…'))
+  const [text, notice] = useNotice()
   const [copied, copy] = useState(false)
   const client = useRef<WebSocket | null>(null)
   const [cursor, seek] = useState<number | null>(null)
@@ -50,12 +51,14 @@ export function Friend({ id }: { id: string }) {
         const { d, volume, muted } = latest.current
         const old = d.games.find((m) => m.id === id)
         if (old && old.start !== r.start) {
-          say(tr('原房间已过期，旧棋谱保留在本机', 'Room expired. The record is saved on this device.'))
+          say(() =>
+            tr('原房间已过期，旧棋谱保留在本机', 'Room expired. The record is saved on this device.'),
+          )
           ws.close(4004)
           return
         }
         set(r)
-        say('')
+        say()
         if (old && r.moves.length > old.moves.length)
           sound(muted ? 0 : volume, r.winner ? 'win' : 'move')
         if (old && r.moves.length === old.moves.length && r.winner === old.winner) return
@@ -75,9 +78,9 @@ export function Friend({ id }: { id: string }) {
       }
       ws.onclose = (e) => {
         if (!alive) return
-        if (e.code === 4003) return say(tr('两位棋手都已入座，房间已满', 'Both seats are taken.'))
-        if (e.code === 4004) return say(tr('房间已过期', 'Room expired.'))
-        say(tr('连接中断，正在重连…', 'Disconnected. Reconnecting…'))
+        if (e.code === 4003) return say(() => tr('两位棋手都已入座，房间已满', 'Both seats are taken.'))
+        if (e.code === 4004) return say(() => tr('房间已过期', 'Room expired.'))
+        say(() => tr('连接中断，正在重连…', 'Disconnected. Reconnecting…'))
         timer = window.setTimeout(connect, 2800)
       }
     }
@@ -117,10 +120,12 @@ export function Friend({ id }: { id: string }) {
             disabled={!ready}
             onMove={(move) => {
               send({ move, ply: moves.length })
-              notice('')
+              notice()
             }}
             onInvalid={() =>
-              notice(tr('这一步不合法，请重新选点。', 'Illegal move. Choose a different destination.'))
+              notice(() =>
+                tr('这一步不合法，请重新选点。', 'Illegal move. Choose a different destination.'),
+              )
             }
           />
           <div className="tools">

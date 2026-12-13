@@ -1,3 +1,4 @@
+import { useNotice } from './useNotice'
 import { translate } from './content.ts'
 import { tr } from './language.ts'
 import { useEffect, useMemo, useState } from 'react'
@@ -16,7 +17,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import { useStore, edit } from './store'
-import { eastern, western, readScore, type Score } from './scores'
+import { eastern, western, readScore, ScoreError, type Score } from './scores'
 import { xiang } from './variant'
 import { chapters, replay, startFen } from './course'
 import { XGame } from './xgame'
@@ -37,7 +38,7 @@ export function Book({ id }: { id?: string }) {
   }))
   const [input, show] = useState(false)
   const [text, type] = useState('')
-  const [error, say] = useState('')
+  const [error, say] = useNotice()
   const own = d.games
     .filter((m) => !!m.x === xiang && m.moves.length)
     .map((m): Score => ({
@@ -68,7 +69,8 @@ export function Book({ id }: { id?: string }) {
   function load() {
     try {
       const moves = readScore(text.trim(), xiang)
-      if (moves.length > 500) throw Error(tr('最多可导入 500 手', 'Import up to 500 moves.'))
+      if (moves.length > 500)
+        throw new ScoreError(() => tr('最多可导入 500 手', 'Import up to 500 moves.'))
       const id = uid(),
         t = Date.now()
       edit({
@@ -80,9 +82,10 @@ export function Book({ id }: { id?: string }) {
       location.hash = 'book/' + id
     } catch (e) {
       say(
-        e instanceof Error && /^请|^最多/.test(e.message)
-          ? e.message
-          : tr('无法读取，请检查初始局面和着法格式。', 'Check the starting position and move format.'),
+        e instanceof ScoreError
+          ? e.describe
+          : () =>
+              tr('无法读取，请检查初始局面和着法格式。', 'Check the starting position and move format.'),
       )
     }
   }
@@ -200,7 +203,7 @@ function Viewer({ score: s }: { score: Score }) {
   const [flip, setFlip] = useState(reverse),
     [auto, setAuto] = useState(false),
     [guess, setGuess] = useState(false),
-    [msg, tell] = useState('')
+    [msg, tell] = useNotice()
   const game = useMemo(() => replay(startFen, s.moves.slice(0, i)), [s.moves, i])
   const labels = useMemo(() => {
     const full = replay(startFen, s.moves)
@@ -214,7 +217,7 @@ function Viewer({ score: s }: { score: Score }) {
       [key]: { time: now, line: [], errors: 0, done: ply === n ? now : progress?.done || 0, ply },
     }
     edit({ study })
-    tell('')
+    tell()
     if (ply === n) setAuto(false)
     sound(muted ? 0 : volume, ply === n ? 'win' : 'move')
   }
@@ -242,13 +245,13 @@ function Viewer({ score: s }: { score: Score }) {
             flipped={flip}
             game={game}
             disabled={!guess || i === n}
-            onInvalid={() => tell(tr('这一步不符合走棋规则。', 'That move is illegal.'))}
+            onInvalid={() => tell(() => tr('这一步不符合走棋规则。', 'That move is illegal.'))}
             onMove={(san) => {
               if (s.moves[i] === san) {
                 step(i + 1)
-                tell(tr('猜中了！', 'You got it!'))
+                tell(() => tr('猜中了！', 'You got it!'))
               } else {
-                tell(
+                tell(() =>
                   tr(
                     '这步合法，原谱另有选择。可以再试一次或揭晓答案。',
                     'That is legal, but the player chose another move. Try again or reveal it.',
@@ -311,7 +314,7 @@ function Viewer({ score: s }: { score: Score }) {
                 if (i === n && !guess) step(0)
                 setAuto(false)
                 setGuess(!guess)
-                tell('')
+                tell()
               }}
             >
               <EyeOff />

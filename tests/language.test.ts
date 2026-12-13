@@ -7,6 +7,16 @@ test('switching languages preserves lesson order, quiz answers, targets and lega
   const root = { lang: 'zh-CN' }
   Object.assign(globalThis, { window: events, document: { documentElement: root } })
   const course = await import('../src/course.ts')
+  const { readScore, ScoreError } = await import('../src/scores.ts')
+  let describe: (() => string) | undefined
+  assert.throws(
+    () => readScore('炮二平五 马二进九', true),
+    (e) => {
+      if (!(e instanceof ScoreError)) return false
+      describe = e.describe
+      return e.message === '请检查第 2 手'
+    },
+  )
   const original = course.lessons
   const exercise = ({ title, text, quiz, why, notes, hint, ...rest }: (typeof original)[number]) => ({
     ...rest,
@@ -14,6 +24,7 @@ test('switching languages preserves lesson order, quiz answers, targets and lega
   })
   assert.equal(original.length, xiang ? 58 : 72)
   root.lang = 'en'
+  assert.equal(describe?.(), 'Check move 2')
   events.dispatchEvent(new Event('yahaha-preferences'))
   assert.deepEqual(course.lessons.map(exercise), original.map(exercise))
   for (const [i, lesson] of course.lessons.entries()) {

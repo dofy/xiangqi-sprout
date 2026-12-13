@@ -1,3 +1,4 @@
+import { useNotice } from './useNotice'
 import { tr, inEnglish } from './language.ts'
 import { xiang } from './variant.ts'
 import { XGame, chars, pointName } from './xgame'
@@ -46,7 +47,7 @@ export function LessonView({ l }: { l: Lesson }) {
   const first = startLine(l)
   const line = progress?.line ?? first
   const [shared, mark] = useState(false)
-  const [msg, message] = useState('')
+  const [msg, message] = useNotice()
   const [wrong, setWrong] = useState(-1)
   const [level, setLevel] = useState(0)
   const [free, setFree] = useState(false)
@@ -99,14 +100,14 @@ export function LessonView({ l }: { l: Lesson }) {
       },
     })
   }
-  function bad(text: string) {
+  function bad(text: () => string) {
     message(text)
     update(line, false, true)
     sound(vol, 'wrong')
   }
   function reset(next = first) {
     update(next)
-    message('')
+    message()
     setWrong(-1)
     setLevel(0)
   }
@@ -118,7 +119,7 @@ export function LessonView({ l }: { l: Lesson }) {
       next.push(replies[Math.floor(Math.random() * replies.length)])
     } else if (!l.targets && !l.quiz && l.line[next.length]) next.push(l.line[next.length])
     update(next, final)
-    message('')
+    message()
     setLevel(0)
     setWrong(-1)
     sound(vol, final ? 'win' : 'move')
@@ -127,7 +128,7 @@ export function LessonView({ l }: { l: Lesson }) {
     if (!suggested.includes(s)) {
       if (l.mate) {
         const trial = replay(l.fen, [...line, s])
-        bad(
+        bad(() =>
           trial.isStalemate() && !xiang
             ? tr(
                 '这一步造成了逼和。对方没有合法着法，但王也没被将军。',
@@ -144,7 +145,7 @@ export function LessonView({ l }: { l: Lesson }) {
                 ),
         )
       } else
-        bad(
+        bad(() =>
           l.notes
             ? tr(
                 '这是合法走法。本课练的是另一条示范路线，再想想这一回合的目标。',
@@ -194,7 +195,8 @@ export function LessonView({ l }: { l: Lesson }) {
                     sq === target
                       ? advance(sq)
                       : bad(
-                          tr('这里是', 'This is ') +
+                          () =>
+                            tr('这里是', 'This is ') +
                             point(sq) +
                             tr('，再找找', '. Look for ') +
                             point(target) +
@@ -204,7 +206,7 @@ export function LessonView({ l }: { l: Lesson }) {
             }
             onMove={move}
             onInvalid={() =>
-              bad(
+              bad(() =>
                 game.isCheck()
                   ? xiang
                     ? tr('你正被将军，必须先应将。', 'You are in check. Respond to the check first.')
@@ -286,7 +288,7 @@ export function LessonView({ l }: { l: Lesson }) {
                         if (n === l.correct) advance('a1')
                         else {
                           setWrong(n)
-                          bad(
+                          bad(() =>
                             tr(
                               '再想一想。也可以点提示看看原因。',
                               'Try again or open a hint to see why.',

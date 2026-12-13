@@ -1,3 +1,4 @@
+import { useNotice } from './useNotice'
 import { tr } from './language.ts'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import {
@@ -257,7 +258,7 @@ export function Game({ m }: { m: Match }) {
     d = profile.data
   const [flipped, flip] = useState((m.side === 'b') !== reverse)
   const [at, seek] = useState<number | null>(null)
-  const [msg, message] = useState('')
+  const [msg, message] = useNotice()
   const [tip, hint] = useState<string[]>([])
   const [asking, ask] = useState(false)
   const [failure, fail] = useState(false)
@@ -279,7 +280,7 @@ export function Game({ m }: { m: Match }) {
       old.id === m.id ? { ...old, moves, time: Date.now(), resigned } : old,
     )
     edit({ games })
-    message('')
+    message()
     hint([])
     ask(false)
     fail(false)
@@ -306,7 +307,8 @@ export function Game({ m }: { m: Match }) {
         if (asking) {
           hint([move.from, move.to])
           message(
-            tr('推荐走法　', 'Suggested move · ') +
+            () =>
+              tr('推荐走法　', 'Suggested move · ') +
               (game instanceof XGame ? game.describe(move.san) : move.san),
           )
           ask(false)
@@ -326,7 +328,7 @@ export function Game({ m }: { m: Match }) {
     seek(to >= m.moves.length ? null : Math.max(0, to))
     ask(false)
     hint([])
-    message('')
+    message()
   }
   const undo =
     live && !result && m.moves.length > (m.side === 'b' ? 1 : 0)
@@ -360,7 +362,7 @@ export function Game({ m }: { m: Match }) {
             highlight={tip}
             onMove={play}
             onInvalid={() =>
-              message(
+              message(() =>
                 xiang
                   ? tr(
                       '这步不能走，请检查落点和将帅是否安全。',
