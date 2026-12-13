@@ -1,6 +1,7 @@
 import { tr } from './language.ts'
 import { useState } from 'react'
 import { XGame, chars, fileLabel, pointName } from './xgame'
+import { Board as XiangqiBoard } from 'elephantops/board'
 import { parseUci, makeSquare } from 'elephantops/util'
 import { palettes, type Props } from './Board'
 import { pieceGlyphs } from './pieceGlyphs.ts'
@@ -24,6 +25,26 @@ export function Disc({ text, black, skin }: { text: string; black: boolean; skin
     </svg>
   )
 }
+
+// Fixed ink on the board. On the two outer files only the inward corners are drawn.
+const initial = XiangqiBoard.default()
+const markedSquares = initial.cannon.union(initial.pawn)
+const leftCorners = 'M-.24 -.075H-.075V-.24 M-.24 .075H-.075V.24'
+const rightCorners = 'M.24 -.075H.075V-.24 M.24 .075H.075V.24'
+const startingMarks = (
+  <g className="starting-marks" strokeWidth=".023" pointerEvents="none">
+    {Array.from(markedSquares, (square) => {
+      const file = square % 9
+      return (
+        <path
+          key={square}
+          transform={`translate(${file + 0.5} ${9.5 - Math.floor(square / 9)})`}
+          d={(file > 0 ? leftCorners : '') + (file < 8 ? rightCorners : '')}
+        />
+      )
+    })}
+  </g>
+)
 
 // Leave the files and ranks visible between the four corners, like the
 // intersection marks on a wooden Xiangqi board. Open wider around a piece.
@@ -102,13 +123,15 @@ export function XBoard({
             <path key={i} d={'M' + (i + 0.5) + ' .5v4m0 1v4'} />
           ))}
           <path d="M.5 4.5v1M8.5 4.5v1M3.5 .5l2 2m-2 0l2 -2M3.5 7.5l2 2m-2 0l2 -2" />
+          {startingMarks}
           <River />
         </svg>
         {Array.from({ length: 90 }, (_, idx) => {
           const i = flipped ? 89 - idx : idx
           const file = i % 9,
             redEnd = i >= 81
-          const s = makeSquare(file + 9 * (9 - Math.floor(i / 9)))
+          const square = file + 9 * (9 - Math.floor(i / 9))
+          const s = makeSquare(square)
           const p = game.get(s)
           const label = p ? chars[p.role][+(p.color === 'black')] : ''
           const origin = (sel || from) === s
@@ -139,6 +162,7 @@ export function XBoard({
               onClick={() => click(s)}
               className={[
                 prev && (makeSquare(prev.from) === s || makeSquare(prev.to) === s) ? 'recent' : '',
+                markedSquares.has(square) ? 'marked' : '',
                 legal ? 'can' : '',
                 origin ? 'origin' : '',
                 goal ? 'focus' : '',

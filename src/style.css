@@ -1696,6 +1696,10 @@ input {
   box-sizing: border-box;
   pointer-events: none;
 }
+/* Leave all four printed corners inside the last-move ring. */
+.xb .recent.marked:not(:has(.disc))::before {
+  width: 66%;
+}
 .xb .recent:has(.disc)::before {
   width: 100%;
   background: #18a77338;
