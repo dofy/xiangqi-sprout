@@ -34,6 +34,8 @@
 
 The interface, lessons and commentary are available in English and Simplified Chinese. The site follows your browser language and system theme on your first visit. Use the palette button to change either. Each browser remembers your language, theme, sound and board orientation for this site. Your player profile keeps your choice of five board styles and three piece sets.
 
+Piece inscriptions are SVG outlines, optically centered on each disc. The board and all three style previews use the same artwork without loading external fonts. The river reads 楚河漢界 in small seal script.
+
 ## Game library
 
 The annotated games include [The Thirteen-Move Horse Sacrifice](https://zh.wikipedia.org/wiki/%E5%BC%83%E9%A9%AC%E5%8D%81%E4%B8%89%E7%9D%80) from *The Secret in the Orange* and the screen horses defense from [The Plum Blossom Manual](https://wk.100ke.info/wiki/%E6%A2%85%E8%8A%B1%E8%AD%9C). Sprout explains the key moves in each game.
@@ -153,3 +155,5 @@ Each site sets its own seven-day Secure, HttpOnly, SameSite=Lax host cookie. The
 ## Credits
 
 [GPL-3.0](LICENSE) · React · Lucide · Original SVG artwork · jose · [chess.js](https://github.com/jhlywa/chess.js) · [elephantops](https://github.com/lucaferranti/elephantops) · [Stockfish.js 19.0.2 source and build scripts](https://github.com/nmrugg/stockfish.js/tree/v19.0.2). Dependencies retain their own licenses.
+
+The red pieces use [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) ([license](public/licenses/MaShanZheng-OFL.txt)). The black pieces use [Yuji Syuku](https://github.com/Kinutafontfactory/Yuji) ([license](public/licenses/YujiSyuku-OFL.txt)). The river inscriptions are drawn for the board using the *Shuowen Jiezi* forms as a reference, as catalogued by [Kaiyuan Small Seal](https://github.com/frankslin/kaiyuan-small-seal-font).

@@ -957,10 +957,10 @@ dialog::backdrop {
   height: 38px;
   border-radius: 7px;
 }
-.skin span {
+.skin > span {
   display: flex;
 }
-.skin svg {
+.skin .piece {
   width: 43px;
 }
 input[type='range'] {
@@ -1357,7 +1357,7 @@ input {
     width: 32px;
     height: 32px;
   }
-  .skin svg {
+  .skin .piece {
     width: 33px;
   }
   .modal .choices > button.sample {
@@ -1471,13 +1471,8 @@ input {
 .disc {
   width: 88%;
   aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  font-family: 'Kaiti SC', KaiTi, serif;
-  font-size: 6cqw;
-  font-weight: 800;
+  display: block;
   color: #bb3f22;
-  line-height: 1;
   border-radius: 50%;
   background: #ffe2a8;
   box-shadow:
@@ -1607,8 +1602,7 @@ input {
   }
 }
 .xsample .disc {
-  width: 36px;
-  font-size: 24px;
+  width: clamp(29px, 9.25vw, 36px);
   outline-width: 1px;
   outline-offset: -3px;
   box-shadow: 0 2px #865338;

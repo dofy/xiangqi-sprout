@@ -3,9 +3,28 @@ import { useState } from 'react'
 import { XGame, chars, fileLabel, pointName } from './xgame'
 import { parseUci, makeSquare } from 'elephantops/util'
 import { palettes, type Props } from './Board'
+import { pieceGlyphs } from './pieceGlyphs.ts'
+import { River } from './River'
+
 export function Disc({ text, black, skin }: { text: string; black: boolean; skin: number }) {
-  return <span className={'disc s' + skin + (black ? ' black' : '')}>{text}</span>
+  return (
+    <svg
+      className={'disc s' + skin + (black ? ' black' : '')}
+      viewBox="0 0 1000 1000"
+      aria-hidden="true"
+    >
+      <title>{text}</title>
+      <path
+        d={pieceGlyphs[text]}
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
+
 export function XBoard({
   game: g,
   flipped,
@@ -57,14 +76,7 @@ export function XBoard({
             <path key={i} d={'M' + (i + 0.5) + ' .5v4m0 1v4'} />
           ))}
           <path d="M.5 4.5v1M8.5 4.5v1M3.5 .5l2 2m-2 0l2 -2M3.5 7.5l2 2m-2 0l2 -2" />
-          <g fontSize=".42" textAnchor="middle" fontFamily="serif" stroke="none" fill="#825c36">
-            <text x="2.45" y="5.16">
-              楚　河
-            </text>
-            <text x="6.55" y="5.16">
-              汉　界
-            </text>
-          </g>
+          <River />
         </svg>
         {Array.from({ length: 90 }, (_, idx) => {
           const i = flipped ? 89 - idx : idx
