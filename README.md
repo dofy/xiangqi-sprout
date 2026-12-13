@@ -115,6 +115,14 @@ The two Workers share one D1 database. The session determines the owner from the
 
 `GET /api/account` checks the current revision. A first sign-in initializes the player via `POST /api/save`. `GET /api/save?since=42` returns up to 20 records newer than revision 42, ordered by revision. Each page advances the cursor. A move uploads just the changed game, including its move list. `PATCH /api/save` carries up to 20 changed records and 128 KiB per batch. A guarded D1 batch commits all changes and advances the cursor. On a stale revision the app pulls changes, merges and retries. The former 256 KiB whole-save limit is gone.
 
+## Install the app
+
+Open the site online and choose **Install app** when available, or use your browser’s install menu. On iPhone and iPad, choose **Share → Add to Home Screen**.
+
+Once the first download finishes, lessons, puzzles and games against the local Xiangqi engine work offline. Sign-in, cloud sync and friend matches require a connection.
+
+The production build caches only the public app files. Account responses, room data and sign-in redirects stay out of the service worker cache. Close all open app windows and tabs to activate a waiting update. The footer displays the release version from `package.json` alongside the Seven copyright and [Yahaha](https://yahaha.net/) credit.
+
 ## Run locally
 
 Use Node.js 24.22+ or 26 and npm. This repository and [its companion](https://github.com/dofy/chess-sprout) build independently. Each carries both rule sets and course sources for shared data validation. `src/variant.ts` selects the site. Test protocol changes in both repositories.

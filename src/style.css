@@ -469,10 +469,11 @@ a.chapter:hover {
   clear: both;
 }
 footer {
-  padding: 22px 0 34px;
+  padding: 22px 0 calc(26px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  color: #718885;
+  color: #516e6b;
   gap: 18px;
+  row-gap: 12px;
   font-size: 13px;
   flex-wrap: wrap;
 }
@@ -482,6 +483,55 @@ footer span {
 }
 footer img {
   width: 21px;
+}
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.credits a {
+  display: inline;
+  color: var(--button-ink);
+  font-weight: 650;
+}
+.credits a:hover {
+  text-decoration: underline;
+}
+.credits samp {
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--button-soft);
+  color: var(--button-ink);
+}
+.install-app {
+  margin-left: auto;
+  color: var(--button-ink);
+  background: var(--button-soft);
+  min-height: 36px;
+  gap: 6px;
+  padding-inline: 12px;
+}
+.install-app svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.install-help {
+  flex-basis: 100%;
+  text-align: right;
+}
+@media (max-width: 520px) {
+  footer, .credits {
+    justify-content: center;
+  }
+  .install-app {
+    margin: 0;
+  }
+  .install-help {
+    text-align: center;
+  }
 }
 footer a:hover,
 .crumb a:hover,

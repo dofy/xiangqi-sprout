@@ -1,4 +1,6 @@
 import { tr } from './language.ts'
+import { version } from '../package.json'
+import { InstallApp } from './InstallApp'
 import { Book } from './Book'
 import { xiang } from './variant.ts'
 import { Friend } from './Friend'
@@ -197,6 +199,14 @@ function App() {
           {xiang ? 'Elephantops' : tr('Stockfish 19 源码', 'Stockfish source')}
         </a>
         <a href="/engine/Copying.txt">GPLv3</a>
+        <div className="credits">
+          <div>© {new Date().getFullYear()} Seven</div>
+          <div>
+            Powered by <a href="https://yahaha.net/" target="_blank" rel="noreferrer">yahaha.net</a>
+          </div>
+          <samp>v{version}</samp>
+          <InstallApp />
+        </div>
       </footer>
       {mode && (
         <Settings
