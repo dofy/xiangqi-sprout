@@ -37,9 +37,10 @@ type Metadata = {
   userinfo_endpoint: string
   id_token_signing_alg_values_supported: string[]
 }
+// workerd supports manual by default. Check r.ok and never follow provider redirects.
 async function discover() {
   const r = await fetch(issuer + '/.well-known/openid-configuration', {
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(6000),
   })
   if (!r.ok) throw Error()
@@ -86,7 +87,7 @@ async function identity(
   )
     throw Error()
   const r = await fetch(meta.userinfo_endpoint, {
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(6000),
     headers: { Authorization: 'Bearer ' + tokens.access_token },
   })
@@ -165,7 +166,7 @@ export async function auth(req: Request, env: Env) {
     const meta = await discover()
     const resp = await fetch(meta.token_endpoint, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(9000),
       body: new URLSearchParams({
         grant_type: 'authorization_code',

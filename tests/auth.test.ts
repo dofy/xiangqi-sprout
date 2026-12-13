@@ -47,7 +47,10 @@ test('worker login, PKCE, signed identity, independent bindings and logout', asy
     fault = '',
     exchanges = 0,
     pkceOk = false
+  let redirectsBlocked = true
   globalThis.fetch = async (url, init) => {
+    if (init?.redirect !== 'manual') redirectsBlocked = false
+    if (fault === 'redirect') return Response.redirect('https://other.example.test')
     if (String(url) === issuer + '/.well-known/openid-configuration') return Response.json(meta)
     if (String(url) === meta.jwks_uri) return Response.json({ keys: [jwk] })
     if (String(url) === meta.userinfo_endpoint) {
@@ -103,6 +106,11 @@ test('worker login, PKCE, signed identity, independent bindings and logout', asy
   function failed(r: Response, reason?: string) {
     assert.equal(r.headers.get('Location'), '/#auth-failed', reason)
   }
+  fault = 'redirect'
+  const blocked = await auth(new Request(origin + '/auth/login'), env as never)
+  assert.equal(blocked.headers.get('Location'), '/#auth-unavailable')
+  assert.equal(blocked.headers.has('Set-Cookie'), false)
+  fault = ''
   const wrong = await start()
   failed(await wrong({ state: 'x'.repeat(43) }))
   failed(await wrong({}, false))
@@ -124,6 +132,7 @@ test('worker login, PKCE, signed identity, independent bindings and logout', asy
   failed(await go())
   assert.equal(exchanges, count)
   assert.ok(pkceOk)
+  assert.ok(redirectsBlocked)
   assert.equal(response.headers.get('Location'), '/#account')
   const session = response.headers.getSetCookie().find((c) => c.includes('sprout-session'))!
   assert.match(session, /Secure; HttpOnly; SameSite=Lax/)
