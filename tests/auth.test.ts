@@ -172,6 +172,8 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
     assert.equal((await save(method, undefined, user.ref, '')).status, 401)
   assert.equal((await save('POST', undefined, user.ref, sid, 'https://other.example.test')).status, 403)
   assert.equal((await save('POST', undefined, 'stale')).status, 401)
+  for (const avatar of [-1, 30, 0.5, '6', null])
+    assert.equal((await save('POST', { player, name, avatar })).status, 400)
   const created = await Promise.all([save('POST'), save('POST')])
   assert.deepEqual(created.map((r) => r.status).sort(), [201, 409])
   assert.equal((await get()).player, player)

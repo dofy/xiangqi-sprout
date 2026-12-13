@@ -27,15 +27,12 @@ import { xiang } from './variant'
 import { Disc } from './XBoard'
 import { Piece } from './Art'
 import { lessons } from './course'
+import { avatars } from './avatars.ts'
+
+const portraits = avatars.map(({ svg }) => 'data:image/svg+xml,' + encodeURIComponent(svg))
+
 export function Avatar({ i }: { i: number }) {
-  return (
-    <span
-      className="avatar"
-      style={{ background: ['#ffe5ac', '#ccedd6', '#d8e9fa', '#f6d6c0', '#ffe6ab', '#d2eced'][i] }}
-    >
-      {['🦊', '🐸', '🐧', '🐻', '🐯', '🐼'][i]}
-    </span>
-  )
+  return <img className="avatar" alt="" src={portraits[i] ?? portraits[0]} />
 }
 export function Settings({ type, close }: { type: string; close: () => void }) {
   const { profile, volume, muted, reverse, status, syncing, account, warning } = useStore()
@@ -43,7 +40,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const gameCount = d.games.filter((g) => !!g.x === xiang).length
   const [mode, page] = useState(type)
   const [name, setName] = useState(d.name)
-  const [emoji, choose] = useState(d.avatar)
+  const [avatar, choose] = useState(d.avatar)
   const [busy, wait] = useState(false)
   const [error, feedback] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -390,23 +387,29 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               maxLength={20}
               onChange={(e) => setName(e.target.value)}
             />
-            <div className="row spread">
-              {Array.from({ length: 6 }, (_, i) => (
-                <button
-                  aria-label={tr('头像 ', 'Avatar ') + (i + 1)}
-                  className={emoji === i ? 'selected' : ''}
-                  onClick={() => choose(i)}
-                  key={i}
-                >
-                  <Avatar i={i} />
-                </button>
-              ))}
-            </div>
+            <fieldset className="portraits">
+              <legend>{tr('头像', 'Avatar')}</legend>
+              <div>
+                {avatars.map(({ zh, en }, i) => (
+                  <label key={i} title={tr(zh, en)}>
+                    <input
+                      type="radio"
+                      name="avatar"
+                      value={i}
+                      aria-label={tr(zh, en)}
+                      checked={avatar === i}
+                      onChange={() => choose(i)}
+                    />
+                    <img alt="" src={portraits[i]} />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <button
               className="primary"
               disabled={!name.trim()}
               onClick={() => {
-                edit({ name: name.trim(), avatar: emoji })
+                edit({ name: name.trim(), avatar })
                 back()
               }}
             >

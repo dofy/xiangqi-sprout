@@ -183,13 +183,10 @@ nav a.active {
 }
 .avatar {
   flex: none;
-  display: grid;
-  place-items: center;
+  display: block;
   border-radius: 50%;
   width: 40px;
   height: 40px;
-  font-size: 25px;
-  line-height: 1;
 }
 .primary,
 .secondary {
@@ -603,7 +600,7 @@ dialog {
 .choices button.selected {
   border-color: #29b689;
 }
-input:not([type='checkbox'], [type='range'], [type='file']) {
+input:not([type='checkbox'], [type='range'], [type='file'], [type='radio']) {
   font: inherit;
   min-height: 46px;
   padding: 12px 15px;
@@ -877,8 +874,77 @@ dialog::backdrop {
 .modal .choices {
   gap: 6px;
 }
-.modal .spread > button:has(.avatar) {
-  padding: 3px;
+.portraits {
+  --ring: var(--primary);
+  --mark: white;
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+.portraits legend {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0;
+}
+.portraits div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px 0;
+  margin-top: 10px;
+}
+.portraits label {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 5px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.portraits input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  margin: 0;
+}
+.portraits img {
+  display: block;
+  width: min(100%, 44px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline-offset: 2px;
+}
+.portraits label:hover img {
+  outline: 2px solid var(--ring);
+}
+.portraits input:checked + img {
+  outline: 3px solid var(--ring);
+}
+.portraits label:has(:checked)::after {
+  content: '✓';
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% + 7px);
+  border-radius: 50%;
+  width: 16px;
+  font:
+    bold 12px/16px system-ui,
+    sans-serif;
+  text-align: center;
+  color: var(--mark);
+  background: var(--ring);
+  pointer-events: none;
+}
+.portraits input:focus-visible + img {
+  box-shadow: 0 0 0 7px #338adb;
+}
+@media (max-width: 359px) {
+  .portraits div {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .sample,
 .skin {
@@ -1082,7 +1148,6 @@ input {
   .avatar {
     width: 35px;
     height: 35px;
-    font-size: 22px;
   }
   nav a {
     gap: 5px;
@@ -1298,10 +1363,6 @@ input {
   .modal .choices > button.sample {
     font-size: 11px;
     padding: 7px 1px;
-  }
-  .modal .avatar {
-    width: 32px;
-    height: 32px;
   }
   .board {
     border-width: 4px;

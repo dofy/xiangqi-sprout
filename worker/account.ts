@@ -1,5 +1,5 @@
 import { hash, origin, owner, signOut, issuer } from './auth.ts'
-import { validPlayer } from '../src/model.ts'
+import { validAvatar, validPlayer } from '../src/model.ts'
 import { keyOf, validChange, maxBatchBytes, pageSize } from '../src/changes.ts'
 import { pull, push } from './records.ts'
 
@@ -79,9 +79,7 @@ export async function account(req: Request, env: Env) {
       typeof body.name !== 'string' ||
       !body.name.trim() ||
       body.name.length > 32 ||
-      !Number.isInteger(body.avatar) ||
-      body.avatar < 0 ||
-      body.avatar > 5 ||
+      !validAvatar(body.avatar) ||
       Object.keys(body).length !== 3
     )
       return json({}, 400)

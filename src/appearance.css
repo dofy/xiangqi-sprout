@@ -26,7 +26,7 @@
 :root[data-color='dark']
   :is(
     .actions > button:not(.profile),
-    input:not([type='checkbox'], [type='range'], [type='file']),
+    input:not([type='checkbox'], [type='range'], [type='file'], [type='radio']),
     .import textarea,
     .history > span,
     .history button,
@@ -350,7 +350,9 @@ input.sprout-slider::-moz-range-thumb {
 .modal .player-card .avatar {
   width: 48px;
   height: 48px;
-  font-size: 30px;
+}
+:root[data-color='dark'] .portraits {
+  --mark: #10221e;
 }
 .game-count {
   white-space: nowrap;

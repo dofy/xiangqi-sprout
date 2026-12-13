@@ -1,3 +1,4 @@
+import { avatars } from '../src/avatars.ts'
 import { database } from './database.ts'
 import { account } from '../worker/account.ts'
 import { client, hash, issuer, origin } from '../worker/auth.ts'
@@ -8,6 +9,13 @@ import { fresh, merge, uid, valid, type Profile } from '../src/model.ts'
 
 const key = 'chess-sprout-v3'
 const lesson = { time: 1, errors: 0, done: 1, line: [] }
+test('saved players accept every Yahaha avatar and reject unknown IDs', () => {
+  assert.equal(avatars.length, 30)
+  const { data } = fresh('Guest')
+  for (const avatar of avatars.keys()) assert.ok(valid({ ...data, avatar }))
+  for (const avatar of [-1, 0.5, avatars.length, '1', null]) assert.ok(!valid({ ...data, avatar }))
+})
+
 test('guest room seats survive a merge into an existing account', () => {
   const guest = fresh('Guest').data
   const account = fresh('Account').data
@@ -98,7 +106,7 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
     write: async (text) => storage.setItem(key, text),
     subscribe: () => {},
   }))
-  edit({ name: 'Mira', avatar: 3, study: { board: lesson } })
+  edit({ name: 'Mira', avatar: 29, study: { board: lesson } })
   await sync()
   assert.ok(!current().key)
   assert.equal(requests.filter((r) => r.method !== 'GET').length, 0)
@@ -107,12 +115,13 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   const a = current()
   assert.equal(a.rev, 1)
   assert.equal(a.data.name, 'Mira')
-  assert.equal(a.data.avatar, 3)
+  assert.equal(a.data.avatar, 29)
   assert.deepEqual(requests.at(-1)!.body, [{ kind: 'study', id: 'board', value: lesson }])
-  profiles.set('A', { name: 'New nickname', avatar: 5 })
+  profiles.set('A', { name: 'New nickname', avatar: 24 })
   requests.length = 0
   await sync()
   assert.equal(current().data.name, 'New nickname')
+  assert.equal(current().data.avatar, 24)
   assert.deepEqual(
     requests.map((r) => r.url),
     ['/api/account'],
@@ -156,6 +165,7 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   await login('A')
   await sync()
   assert.equal(current().data.name, 'New nickname')
+  assert.equal(current().data.avatar, 24)
   assert.equal(current().data.board, 4)
   assert.equal(current().data.player, a.data.player)
   assert.deepEqual(Object.keys(current().data.study).sort(), ['board', 'center', 'river', 'x-board'])
