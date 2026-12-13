@@ -29,7 +29,7 @@ import { xiang } from './variant'
 import { Disc } from './XBoard'
 import { Piece } from './Art'
 import { lessons } from './course'
-import { avatars, avatarColors, portrait } from './avatars.ts'
+import { avatars, avatarOptions, avatarColors, portrait } from './avatars.ts'
 
 const svgUrl = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(svg)
 const image = (i: number, color = 0) => svgUrl(portrait(i, color) ?? portrait()!)
@@ -51,6 +51,7 @@ function AvatarChoices({
 }) {
   const swatches = name === 'avatarColor'
   const options = swatches ? avatarColors : avatars
+  const entries = swatches ? [...avatarColors.entries()] : avatarOptions
   const shuffle = () => {
     const offset = 1 + Math.floor(Math.random() * (options.length - 1))
     onChange((value + offset) % options.length)
@@ -75,7 +76,7 @@ function AvatarChoices({
         </span>
       </legend>
       <div>
-        {options.map(({ zh, en }, i) => (
+        {entries.map(([i, { zh, en }]) => (
           <label key={i} title={tr(zh, en)}>
             <input
               type="radio"

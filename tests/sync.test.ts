@@ -1,4 +1,4 @@
-import { avatars, avatarColors, portrait } from '../src/avatars.ts'
+import { avatars, avatarOptions, avatarColors, portrait } from '../src/avatars.ts'
 import { database } from './database.ts'
 import { account } from '../worker/account.ts'
 import { client, hash, issuer, origin } from '../worker/auth.ts'
@@ -11,6 +11,10 @@ const key = 'chess-sprout-v3'
 const lesson = { time: 1, errors: 0, done: 1, line: [] }
 test('saved players accept every Yahaha avatar and reject unknown IDs', () => {
   assert.equal(avatars.length, 36)
+  assert.deepEqual(
+    avatarOptions.map(([id]) => id),
+    [...Array.from({ length: 24 }, (_, i) => i), 30, 31, 32, 33, 34, 35, 24, 25, 26, 27, 28, 29],
+  )
   const { data } = fresh('Guest')
   assert.equal(avatarColors.length, 12)
   for (const avatar of avatars.keys()) {

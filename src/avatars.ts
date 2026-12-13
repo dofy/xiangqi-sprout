@@ -149,6 +149,11 @@ export const avatars = [...emoji.map(emojiArt), ...chess, ...xiangqi, ...extra.m
   ([zh, en, bg, art]) => ({ zh, en, bg, art }),
 )
 
+// Keep the pieces last in the picker without changing profile IDs or image URLs.
+export const avatarOptions = Array.from(avatars.entries())
+const pieces = avatarOptions.splice(emoji.length, chess.length + xiangqi.length)
+avatarOptions.push(...pieces)
+
 export function portrait(index = 0, color = 0) {
   const item = avatars[index]
   const choice = avatarColors[color]
