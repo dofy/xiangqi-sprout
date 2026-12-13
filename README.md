@@ -70,7 +70,7 @@ Pieces sharing a file use front and rear from the mover’s perspective. Advisor
 
 ### One player, automatic sync
 
-Open your avatar to edit your player or sign in with [Yahaha](https://auth.yahaha.net/).
+Open your avatar to edit a guest or sign in with [Yahaha](https://auth.yahaha.net/). After sign-in, choose **Edit name and avatar in Yahaha Accounts**. Save your changes there and return to either chess tab. The display name and avatar refresh without another sign-in.
 
 | When | What happens |
 | --- | --- |
@@ -79,7 +79,7 @@ Open your avatar to edit your player or sign in with [Yahaha](https://auth.yahah
 | Another device or the other chess site | Sign in with the same Yahaha account to resume. Both sites share one profile, while each displays its own course and game history. |
 | Sign-out | The site finishes uploading pending changes and opens a fresh guest profile. On a shared device, also sign out of the other chess site and Yahaha Accounts. |
 
-Your nickname, avatar, board and piece styles, progress, replay positions and games sync together. Changes upload after a short delay. The app checks for updates when the tab regains focus or reconnects. Use the refresh icon in **My profile** to retry. If two devices edit a save, the app keeps completed lessons and retains both continuations of a game that branched offline.
+Yahaha Accounts owns your display name and avatar. An earlier chess profile or your first guest save can initialize them once. Later imports and other devices cannot override them. The chess sites sync board and piece styles, progress, replay positions and games. Changes upload after a short delay. The app checks for updates when the tab regains focus or reconnects. Use the refresh icon in **My profile** to retry. If two devices edit a save, the app keeps completed lessons and retains both continuations of a game that branched offline.
 
 **Backups.** Under **My profile → Backups**, export a JSON file before clearing browser data. Importing a backup merges lessons and games into your current player. Keep the file private because it includes identities for friend rooms. Cloud uploads have a 256 KiB limit per save.
 
@@ -96,7 +96,7 @@ npm run build
 npm run dev
 ```
 
-Vite serves the UI. To include cloud saves and friend rooms, copy `wrangler.example.json` to `wrangler.json`, supply your own D1 binding and adjust the Worker name, domains, issuer and callback for your installation.
+Vite serves the UI. To include cloud saves and friend rooms, copy `wrangler.example.json` to `wrangler.json`, supply your own D1 binding, point the private `PROFILES` service binding to the `ChessProfiles` entrypoint of [Yahaha Accounts](https://github.com/dofy/yahaha-accounts) and adjust the Worker name, domains, issuer and callback for your installation.
 
 ```sh
 npx wrangler d1 migrations apply DB --local

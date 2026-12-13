@@ -56,6 +56,7 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   )
   const current = (): Profile => JSON.parse(values.get(v2)!).profile
   const cloud = new Map<string, { id: string; data: Save; rev: number }>()
+  let display = { name: 'Mira renamed', avatar: 3 }
   let user = '',
     writes = 0,
     offline = false
@@ -69,6 +70,9 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
               logged: true,
               ref: user,
               name: 'Yahaha ' + user,
+              avatar: 0,
+              initialized: !!save,
+              ...(user === 'A' && save ? display : {}),
               id: save?.id,
               rev: save?.rev,
               archives: [],
@@ -113,6 +117,11 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   assert.equal(writes, 1)
   await sync()
   assert.equal(writes, 1)
+  display = { name: 'New nickname', avatar: 5 }
+  await sync()
+  assert.equal(current().data.name, display.name)
+  assert.equal(current().data.avatar, 5)
+  assert.equal(writes, 1)
   a.rev++
   a.data.study['x-board'] = lesson
   edit({ study: { ...current().data.study, center: lesson } })
@@ -120,7 +129,7 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   assert.equal(writes, 2)
   assert.deepEqual(Object.keys(cloud.get('A')!.data.study).sort(), ['board', 'center', 'x-board'])
   offline = true
-  edit({ name: 'Offline', edited: Date.now() + 100 })
+  edit({ board: 4, edited: Date.now() + 100 })
   await assert.rejects(logout())
   assert.ok(current().dirty)
   offline = false
@@ -135,7 +144,8 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
   edit({ study: { river: lesson } })
   user = 'A'
   await sync()
-  assert.equal(current().data.name, 'Offline')
+  assert.equal(current().data.name, display.name)
+  assert.equal(current().data.board, 4)
   assert.equal(current().data.player, a.data.player)
   assert.deepEqual(Object.keys(cloud.get('A')!.data.study).sort(), [
     'board',

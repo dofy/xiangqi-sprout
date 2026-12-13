@@ -92,10 +92,9 @@ async function identity(
     headers: { Authorization: 'Bearer ' + tokens.access_token },
   })
   if (!r.ok) throw Error()
-  const profile = (await r.json()) as { sub?: string; name?: string }
+  const profile = (await r.json()) as { sub?: string }
   if (profile.sub !== payload.sub) throw Error()
-  const name = typeof profile.name === 'string' ? profile.name.trim().slice(0, 40) : ''
-  return { sub: payload.sub, name: name || 'Yahaha 棋手' }
+  return { sub: payload.sub }
 }
 export async function auth(req: Request, env: Env) {
   const url = new URL(req.url)
@@ -181,31 +180,28 @@ export async function auth(req: Request, env: Env) {
     const sid = random(),
       ttl = 7 * 86400,
       now = Date.now()
+    // During the shared D1 rollout either worker may see the earlier session schema.
+    const columns = await env.DB.prepare('PRAGMA table_info(sessions)').all<{ name: string }>()
+    const old = columns.results.some((c) => c.name === 'name')
+    const insert = old
+      ? "INSERT INTO sessions(sid,client,issuer,subject,name,expires) VALUES(?,?,?,?,'',?)"
+      : 'INSERT INTO sessions(sid,client,issuer,subject,expires) VALUES(?,?,?,?,?)'
     await env.DB.batch([
       env.DB.prepare(
         'DELETE FROM sessions WHERE sid IN (SELECT sid FROM sessions WHERE expires<? LIMIT 40)',
       ).bind(now),
-      env.DB.prepare('INSERT INTO sessions VALUES(?,?,?,?,?,?)').bind(
-        await hash(sid),
-        client,
-        issuer,
-        user.sub,
-        user.name,
-        now + ttl * 1000,
-      ),
+      env.DB.prepare(insert).bind(await hash(sid), client, issuer, user.sub, now + ttl * 1000),
     ])
     return redirect('/#account', clear, cookie(sessionCookie, sid, ttl))
   } catch {
     return redirect('/#auth-failed', clear)
   }
 }
-type Owner = { issuer: string; subject: string; name: string }
+type Owner = { issuer: string; subject: string }
 export async function owner(req: Request, env: Env) {
   const sid = current(req, sessionCookie)
   if (!sid || new URL(req.url).origin !== origin) return null
-  return env.DB.prepare(
-    'SELECT issuer,subject,name FROM sessions WHERE sid=? AND client=? AND expires>?',
-  )
+  return env.DB.prepare('SELECT issuer,subject FROM sessions WHERE sid=? AND client=? AND expires>?')
     .bind(await hash(sid), client, Date.now())
     .first<Owner>()
 }

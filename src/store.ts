@@ -13,6 +13,9 @@ type Account = {
   id?: string
   rev?: number
   name: string
+  avatar: number
+  initialized: boolean
+  legacy?: boolean
   archives: { id: string; name: string }[]
 }
 type State = Local & { account?: Account; warning: string; status: string; syncing: boolean }
@@ -168,11 +171,14 @@ async function api<T>(path: string, method = 'GET', headers: Record<string, stri
   return (await r.json()) as T
 }
 async function readSave(account: Account, id: string) {
-  const result = await api<{ rev: number; data: Save }>('save', 'GET', {
+  const result = await api<{ rev: number; data: Partial<Save> }>('save', 'GET', {
     'X-Account': account.ref,
     'X-Profile': id,
   })
-  return { rev: result.rev, data: validate(result.data) }
+  return {
+    rev: result.rev,
+    data: validate({ name: account.name, avatar: account.avatar, ...result.data }),
+  }
 }
 
 function detach() {
@@ -206,6 +212,9 @@ function legacyEdits(id: string, remote: Save) {
   }
   return data
 }
+function withIdentity(data: Save, profile: Pick<Account, 'name' | 'avatar'>) {
+  return { ...data, name: profile.name, avatar: profile.avatar }
+}
 async function reconcile() {
   const before = state.profile
   const user = await api<Account | { logged: false }>('account')
@@ -221,11 +230,16 @@ async function reconcile() {
   if (!local.key) {
     const data = { ...local.data }
     if (!user.id && (data.name === '小棋手' || data.name === 'Player'))
-      data.name = user.name.slice(0, 20).trim() || playerName()
+      data.name = user.name.slice(0, 32).trim() || playerName()
     const hasLocalWork = data.edited > 0 || data.games.length > 0 || Object.keys(data.study).length > 0
     select({ ...local, key: user.ref, dirty: !user.id || hasLocalWork, data })
   }
-  if (user.id && state.profile.link === user.id && state.profile.rev === user.rev) return
+  if (user.id && state.profile.link === user.id && state.profile.rev === user.rev && !user.legacy) {
+    const p = state.profile
+    if (p.data.name !== user.name || p.data.avatar !== user.avatar)
+      select({ ...p, data: withIdentity(p.data, user) })
+    return
+  }
 
   const cloud = user.id ? await readSave(user, user.id) : undefined
   const current = state.profile
@@ -238,8 +252,10 @@ async function reconcile() {
     const old = !state.warning && legacyEdits(user.id, cloud.data)
     const remote = old ? merge(old, cloud.data) : cloud.data
     data = current.dirty || resume ? merge(data, remote) : remote
-    dirty = JSON.stringify(data) !== JSON.stringify(cloud.data)
+    data = withIdentity(data, user)
+    dirty = !!user.legacy || JSON.stringify(data) !== JSON.stringify(withIdentity(cloud.data, user))
   }
+  if (!cloud && user.initialized) data = withIdentity(data, user)
   select({ ...current, link: user.id, rev: cloud?.rev, data, dirty })
   if (!state.warning) {
     if (resume) localStorage.removeItem(pending(user.ref))
@@ -256,10 +272,22 @@ async function upload() {
     headers['X-Profile'] = p.link
     headers['If-Match'] = String(p.rev)
   }
-  const result = await api<{ id: string; rev: number }>('save', p.link ? 'PUT' : 'POST', headers, p.data)
+  const result = await api<{
+    id: string
+    rev: number
+    profile?: Pick<Account, 'name' | 'avatar' | 'initialized'>
+  }>('save', p.link ? 'PUT' : 'POST', headers, p.data)
   const current = state.profile
   if (current.id !== p.id || current.key !== p.key) return
-  select({ ...current, link: result.id, rev: result.rev, dirty: current.data !== p.data })
+  if (result.profile && state.account)
+    patch({ account: { ...state.account, ...result.profile, legacy: false } })
+  select({
+    ...current,
+    data: result.profile ? withIdentity(current.data, result.profile) : current.data,
+    link: result.id,
+    rev: result.rev,
+    dirty: current.data !== p.data,
+  })
   if (state.profile.dirty) queue()
 }
 

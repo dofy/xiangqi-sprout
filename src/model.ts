@@ -50,7 +50,7 @@ export function valid(x: unknown): x is Save {
     /^[a-f0-9-]{36}$/.test(v.player) &&
     typeof v.name === 'string' &&
     !!v.name.trim() &&
-    v.name.length <= 20 &&
+    v.name.length <= 32 &&
     integer(v.avatar, 5) &&
     integer(v.board, 4) &&
     integer(v.pieces, 2) &&

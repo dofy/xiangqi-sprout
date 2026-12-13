@@ -21,6 +21,9 @@
       "database_id": "REPLACE_D1_ID"
     }
   ],
+  "services": [
+    { "binding": "PROFILES", "service": "yahaha-accounts", "entrypoint": "ChessProfiles" }
+  ],
   "ratelimits": [
     {
       "name": "ACCESS_LIMIT",

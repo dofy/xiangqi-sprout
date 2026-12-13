@@ -11,12 +11,26 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
   const db = new DatabaseSync(':memory:')
   for (const f of ['0001_saves', '0002_account', '0003_oidc_transactions'])
     db.exec(readFileSync('migrations/' + f + '.sql', 'utf8'))
+  const profiles = new Map<string, { name: string; avatar: number }>()
   const env = {
+    PROFILES: {
+      fetch(_url: string, init: RequestInit) {
+        const { subject, initial } = JSON.parse(String(init.body))
+        if (initial && !profiles.has(subject)) profiles.set(subject, initial)
+        return Response.json({
+          name: 'Test display',
+          avatar: 0,
+          ...profiles.get(subject),
+          initialized: profiles.has(subject),
+        })
+      },
+    },
     CREATE_LIMIT: { limit: () => ({ success: true }) },
     DB: {
       prepare(s: string) {
         const stmt = db.prepare(s)
         return {
+          all: () => ({ results: stmt.all() }),
           bind(...args: any[]) {
             return {
               run: () => ({ meta: stmt.run(...args) }),
@@ -177,11 +191,18 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
   assert.ok(id)
   assert.equal(rev, 1)
   assert.deepEqual(archives, [])
-  assert.deepEqual((await (await save('GET', id)).json()).data, data)
+  const { name, avatar, ...progress } = data
+  assert.deepEqual((await (await save('GET', id)).json()).data, progress)
+  assert.equal((await get()).name, name)
+  profiles.set('abc', { name: 'Shared display', avatar: 4 })
+  assert.equal((await get()).avatar, 4)
   assert.equal((await save('PUT', id)).status, 200)
   assert.equal((await save('PUT', id)).status, 409)
   assert.equal((await save('DELETE', id)).status, 405)
   assert.equal((await get()).rev, 2)
+  assert.equal((await get()).name, 'Shared display')
+  assert.deepEqual(JSON.parse(String(db.prepare('SELECT payload FROM saves').get()!.payload)), progress)
+  assert.equal(db.prepare('SELECT name FROM sessions').get()!.name, '')
   for (const path of ['bind', 'unbind']) {
     assert.equal(
       (

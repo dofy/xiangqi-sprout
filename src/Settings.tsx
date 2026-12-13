@@ -66,6 +66,22 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
+  const player = (
+    <>
+      {' '}
+      <Avatar i={d.avatar} />
+      <span>
+        <b>{d.name}</b>
+        <small>
+          {lessons.filter((l) => d.study[l.id]?.done).length} / {lessons.length} {tr('课', 'lessons')} ·{' '}
+          <span className="game-count">
+            {gameCount} {tr('局', gameCount === 1 ? 'game' : 'games')}
+          </span>
+        </small>
+      </span>
+      {account ? <ExternalLink className="push" /> : <Pencil className="push" />}
+    </>
+  )
   function back() {
     page('users')
     feedback('')
@@ -232,37 +248,41 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               )}
             </small>
           </>
-        ) : mode !== 'edit' ? (
+        ) : mode !== 'edit' || account ? (
           <>
-            <button
-              className="item player-card"
-              aria-label={tr('编辑棋手', 'Edit player')}
-              onClick={() => {
-                setName(d.name)
-                choose(d.avatar)
-                page('edit')
-                feedback('')
-              }}
-            >
-              <Avatar i={d.avatar} />
-              <span>
-                <b>{d.name}</b>
-                <small>
-                  {lessons.filter((l) => d.study[l.id]?.done).length} / {lessons.length}{' '}
-                  {tr('课', 'lessons')} ·{' '}
-                  <span className="game-count">
-                    {gameCount} {tr('局', gameCount === 1 ? 'game' : 'games')}
-                  </span>
-                </small>
-              </span>
-              <Pencil className="push" />
-            </button>
+            {account ? (
+              <a
+                className="item player-card"
+                href="https://auth.yahaha.net/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label={tr(
+                  '在 Yahaha 账号中心编辑昵称和头像',
+                  'Edit name and avatar in Yahaha Accounts',
+                )}
+              >
+                {player}
+              </a>
+            ) : (
+              <button
+                className="item player-card"
+                aria-label={tr('编辑棋手', 'Edit player')}
+                onClick={() => {
+                  setName(d.name)
+                  choose(d.avatar)
+                  page('edit')
+                  feedback('')
+                }}
+              >
+                {player}
+              </button>
+            )}
             {account ? (
               <>
                 <div className="account-status">
                   <CloudCheck aria-hidden="true" />
                   <span>
-                    <b>{account.name}</b>
+                    <b>{tr('Yahaha 账号', 'Yahaha account')}</b>
                     <small role="status">
                       {status ||
                         (syncing
@@ -283,7 +303,8 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                   </button>
                 </div>
                 <a className="link" href="https://auth.yahaha.net/" target="_blank" rel="noreferrer">
-                  {tr('Yahaha 账号中心', 'Yahaha Accounts')} <ExternalLink />
+                  {tr('在账号中心编辑昵称和头像', 'Edit name and avatar in Yahaha Accounts')}{' '}
+                  <ExternalLink />
                 </a>
               </>
             ) : (
