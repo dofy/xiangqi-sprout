@@ -4,6 +4,7 @@ export const issuer = 'https://auth.yahaha.net/api/auth'
 export const client = xiang ? 'xiangqi-sprout' : 'chess-sprout'
 export const origin = xiang ? 'https://xiangqi.yahaha.net' : 'https://chess.yahaha.net'
 const callback = origin + '/auth/callback'
+const loginTTL = 600, sessionTTL = 7 * 86400
 const loginCookie = '__Host-sprout-login',
   sessionCookie = '__Host-sprout-session'
 const random = () => base64url.encode(crypto.getRandomValues(new Uint8Array(32)))
@@ -36,6 +37,18 @@ type Metadata = {
   jwks_uri: string
   userinfo_endpoint: string
   id_token_signing_alg_values_supported: string[]
+}
+
+async function allowedSession(env: Env, subject: string, startedAt: number) {
+  const response = await env.PROFILES.fetch('https://profiles.internal/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subject, startedAt }),
+    signal: AbortSignal.timeout(4000),
+  })
+  if (response.status === 403) return false
+  if (response.status !== 204) throw Error('Account session check unavailable')
+  return true
 }
 // workerd supports manual by default. Check r.ok and never follow provider redirects.
 async function discover() {
@@ -107,15 +120,14 @@ export async function auth(req: Request, env: Env) {
         state = random(),
         nonce = random(),
         verifier = random()
-      const ttl = 600,
-        now = Date.now()
+      const now = Date.now()
       await env.DB.batch([
         env.DB.prepare(
           'DELETE FROM oidc_transactions WHERE browser_hash IN (SELECT browser_hash FROM oidc_transactions WHERE expires <= ? LIMIT 100)',
         ).bind(now),
         env.DB.prepare(
           'INSERT INTO oidc_transactions (browser_hash, client, state_hash, nonce, verifier, expires) VALUES (?,?,?,?,?,?)',
-        ).bind(await hash(browser), client, await hash(state), nonce, verifier, now + ttl * 1000),
+        ).bind(await hash(browser), client, await hash(state), nonce, verifier, now + loginTTL * 1000),
       ])
       const args = {
         client_id: client,
@@ -128,7 +140,7 @@ export async function auth(req: Request, env: Env) {
         code_challenge: await hash(verifier),
       }
       for (const [k, v] of Object.entries(args)) target.searchParams.set(k, v)
-      return redirect(target.href, cookie(loginCookie, browser, ttl))
+      return redirect(target.href, cookie(loginCookie, browser, loginTTL))
     } catch {
       return redirect('/#auth-unavailable')
     }
@@ -148,10 +160,10 @@ export async function auth(req: Request, env: Env) {
       throw Error()
     // Atomically consume before any token exchange, including cancelled attempts.
     const tx = await env.DB.prepare(
-      'DELETE FROM oidc_transactions WHERE browser_hash=? AND client=? AND state_hash=? AND expires>? RETURNING verifier,nonce',
+      'DELETE FROM oidc_transactions WHERE browser_hash=? AND client=? AND state_hash=? AND expires>? RETURNING verifier,nonce,expires',
     )
       .bind(await hash(browser), client, await hash(state), Date.now())
-      .first<{ verifier: string; nonce: string }>()
+      .first<{ verifier: string; nonce: string; expires: number }>()
     const code = values.get('code')
     if (
       !tx ||
@@ -177,8 +189,11 @@ export async function auth(req: Request, env: Env) {
     })
     if (!resp.ok) throw Error()
     const user = await identity(meta, await resp.json(), tx.nonce)
+    // A flow started before a credential change cannot mint a new game session.
+    const startedAt = tx.expires - loginTTL * 1000
+    if (!(await allowedSession(env, user.sub, startedAt))) throw Error()
     const sid = random(),
-      ttl = 7 * 86400,
+      expires = startedAt + sessionTTL * 1000,
       now = Date.now()
     await env.DB.batch([
       env.DB.prepare(
@@ -189,10 +204,10 @@ export async function auth(req: Request, env: Env) {
         client,
         issuer,
         user.sub,
-        now + ttl * 1000,
+        expires,
       ),
     ])
-    return redirect('/#account', clear, cookie(sessionCookie, sid, ttl))
+    return redirect('/#account', clear, cookie(sessionCookie, sid, Math.ceil((expires - now) / 1000)))
   } catch {
     return redirect('/#auth-failed', clear)
   }
@@ -201,9 +216,15 @@ type Owner = { issuer: string; subject: string }
 export async function owner(req: Request, env: Env) {
   const sid = current(req, sessionCookie)
   if (!sid || new URL(req.url).origin !== origin) return null
-  return env.DB.prepare('SELECT issuer,subject FROM sessions WHERE sid=? AND client=? AND expires>?')
-    .bind(await hash(sid), client, Date.now())
-    .first<Owner>()
+  const key = await hash(sid)
+  const session = await env.DB.prepare('SELECT issuer,subject,expires FROM sessions WHERE sid=? AND client=? AND expires>?')
+    .bind(key, client, Date.now())
+    .first<Owner & { expires: number }>()
+  if (!session || session.issuer !== issuer) return null
+  if (await allowedSession(env, session.subject, session.expires - sessionTTL * 1000))
+    return { issuer: session.issuer, subject: session.subject }
+  await env.DB.prepare('DELETE FROM sessions WHERE sid=? AND client=?').bind(key, client).run()
+  return null
 }
 export async function signOut(req: Request, env: Env) {
   const sid = current(req, sessionCookie)

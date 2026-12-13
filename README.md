@@ -137,6 +137,8 @@ npm run dev
 
 Vite serves the UI. To include cloud saves and friend rooms, copy `wrangler.example.json` to `wrangler.json`, supply your own D1 binding, point the private `PROFILES` service binding to the `ChessProfiles` entrypoint of [Yahaha Accounts](https://github.com/dofy/yahaha-accounts) and adjust the Worker name, domains, issuer and callback for your installation.
 
+The Worker also checks each signed-in request through that binding. A Yahaha account ban or password reset revokes existing sessions and pauses cloud sync until the account can sign in again. Guest play and locally saved progress remain available. Deploy the updated Yahaha Accounts Worker before deploying this Worker.
+
 ```sh
 npx wrangler d1 migrations apply DB --local
 npm run check:worker
