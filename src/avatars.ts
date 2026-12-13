@@ -28,12 +28,23 @@ const emoji = [
   ['独角兽', 'Unicorn', '#ffdfeb', '🦄'],
   ['小龙', 'Dragon', '#cdf1dc', '🐲'],
   ['帆船', 'Sailboat', '#caecf8', '⛵'],
-].map(([zh, en, bg, glyph]) => [
+]
+
+const extra = [
+  ['猴子', 'Monkey', '#ffe2b5', '🐵'],
+  ['小狼', 'Wolf', '#d5e7ff', '🐺'],
+  ['仓鼠', 'Hamster', '#ffe1cb', '🐹'],
+  ['浣熊', 'Raccoon', '#e7deff', '🦝'],
+  ['霸王龙', 'T. rex', '#d5efca', '🦖'],
+  ['新芽', 'Sprout', '#c9f1ed', '🌱'],
+]
+
+const emojiArt = ([zh, en, bg, glyph]: string[]) => [
   zh,
   en,
   bg,
   `<text x="40" y="57" text-anchor="middle" font-size="48" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">${glyph}</text>`,
-])
+]
 
 // A small set of board pieces drawn on the same grid for every device.
 const chess = [
@@ -109,8 +120,38 @@ const xiangqi = [
   </g>`,
 ])
 
-export const avatars = [...emoji, ...chess, ...xiangqi].map(([zh, en, bg, art]) => ({
+// Zero follows each design's original palette, including pre-color profiles.
+export const avatarColors = [
+  ['原色', 'Original', ''],
+  ['柠檬黄', 'Lemon', '#ffea8a'],
+  ['蜜橙', 'Apricot', '#ffc38b'],
+  ['珊瑚红', 'Coral', '#ffada0'],
+  ['樱花粉', 'Blossom', '#ffc4e0'],
+  ['丁香紫', 'Lilac', '#dbbcff'],
+  ['雾灰', 'Mist', '#e2e8ef'],
+  ['青柠绿', 'Lime', '#cfed91'],
+  ['薄荷绿', 'Mint', '#94e7bd'],
+  ['湖水青', 'Lagoon', '#84e2e4'],
+  ['天蓝', 'Sky', '#99d1ff'],
+  ['鸢尾蓝', 'Iris', '#b6beff'],
+].map(([zh, en, fill]) => ({
   zh,
   en,
-  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="${bg}"/>${art}</svg>`,
+  fill,
+  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">${
+    fill
+      ? `<circle cx="16" cy="16" r="16" fill="${fill}"/>`
+      : '<path d="M16 16V0A16 16 0 0 1 32 16Z" fill="#ffc38b"/><path d="M16 16H32A16 16 0 0 1 16 32Z" fill="#ffada0"/><path d="M16 16V32A16 16 0 0 1 0 16Z" fill="#99d1ff"/><path d="M16 16H0A16 16 0 0 1 16 0Z" fill="#94e7bd"/>'
+  }</svg>`,
 }))
+
+export const avatars = [...emoji.map(emojiArt), ...chess, ...xiangqi, ...extra.map(emojiArt)].map(
+  ([zh, en, bg, art]) => ({ zh, en, bg, art }),
+)
+
+export function portrait(index = 0, color = 0) {
+  const item = avatars[index]
+  const choice = avatarColors[color]
+  if (!item || !choice) return undefined
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="${choice.fill || item.bg}"/>${item.art}</svg>`
+}

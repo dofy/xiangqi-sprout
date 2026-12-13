@@ -4,6 +4,8 @@ import { Slider } from './ui/Slider'
 import { tr } from './language.ts'
 import { useState, useEffect, useRef } from 'react'
 import {
+  Check,
+  Dice5,
   Globe,
   Languages,
   Monitor,
@@ -27,13 +29,73 @@ import { xiang } from './variant'
 import { Disc } from './XBoard'
 import { Piece } from './Art'
 import { lessons } from './course'
-import { avatars } from './avatars.ts'
+import { avatars, avatarColors, portrait } from './avatars.ts'
 
-const portraits = avatars.map(({ svg }) => 'data:image/svg+xml,' + encodeURIComponent(svg))
+const svgUrl = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(svg)
+const image = (i: number, color = 0) => svgUrl(portrait(i, color) ?? portrait()!)
 
-export function Avatar({ i }: { i: number }) {
-  return <img className="avatar" alt="" src={portraits[i] ?? portraits[0]} />
+export function Avatar({ i, color }: { i: number; color?: number }) {
+  return <img className="avatar" alt="" src={image(i, color)} />
 }
+
+function AvatarChoices({
+  name,
+  value,
+  onChange,
+  color,
+}: {
+  name: 'avatar' | 'avatarColor'
+  value: number
+  onChange: (value: number) => void
+  color?: number
+}) {
+  const swatches = name === 'avatarColor'
+  const options = swatches ? avatarColors : avatars
+  const shuffle = () => {
+    const offset = 1 + Math.floor(Math.random() * (options.length - 1))
+    onChange((value + offset) % options.length)
+  }
+  return (
+    <fieldset className={swatches ? 'portraits swatches' : 'portraits'}>
+      <legend>
+        <span>
+          <span>{swatches ? tr('背景色', 'Background') : tr('头像', 'Avatar')}</span>
+          <small aria-live="polite">{tr(options[value].zh, options[value].en)}</small>
+          <button
+            type="button"
+            className="shuffle"
+            aria-label={
+              swatches ? tr('随机背景色', 'Shuffle background') : tr('随机头像', 'Shuffle avatar')
+            }
+            onClick={shuffle}
+          >
+            <Dice5 aria-hidden="true" />
+            {tr('随机', 'Shuffle')}
+          </button>
+        </span>
+      </legend>
+      <div>
+        {options.map(({ zh, en }, i) => (
+          <label key={i} title={tr(zh, en)}>
+            <input
+              type="radio"
+              name={name}
+              value={i}
+              aria-label={tr(zh, en)}
+              checked={value === i}
+              onChange={() => onChange(i)}
+            />
+            <img
+              alt=""
+              src={swatches ? svgUrl(avatarColors[i].svg) : image(i, value === i ? color : 0)}
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export function Settings({ type, close }: { type: string; close: () => void }) {
   const { profile, volume, muted, reverse, status, syncing, account, warning } = useStore()
   const d = profile.data
@@ -41,6 +103,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const [mode, page] = useState(type)
   const [name, setName] = useState(d.name)
   const [avatar, choose] = useState(d.avatar)
+  const [avatarColor, setAvatarColor] = useState(d.avatarColor ?? 0)
   const [busy, wait] = useState(false)
   const [error, feedback] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -50,7 +113,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const player = (
     <>
       {' '}
-      <Avatar i={d.avatar} />
+      <Avatar i={d.avatar} color={d.avatarColor} />
       <span>
         <b>{d.name}</b>
         <small>
@@ -251,6 +314,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                 onClick={() => {
                   setName(d.name)
                   choose(d.avatar)
+                  setAvatarColor(d.avatarColor ?? 0)
                   page('edit')
                   feedback('')
                 }}
@@ -381,44 +445,35 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
           </>
         ) : (
           <>
-            <input
-              value={name}
-              placeholder={tr('棋手昵称', 'Player name')}
-              maxLength={20}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <fieldset className="portraits">
-              <legend>{tr('头像', 'Avatar')}</legend>
-              <div>
-                {avatars.map(({ zh, en }, i) => (
-                  <label key={i} title={tr(zh, en)}>
-                    <input
-                      type="radio"
-                      name="avatar"
-                      value={i}
-                      aria-label={tr(zh, en)}
-                      checked={avatar === i}
-                      onChange={() => choose(i)}
-                    />
-                    <img alt="" src={portraits[i]} />
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <button
-              className="primary"
-              disabled={!name.trim()}
-              onClick={() => {
-                edit({ name: name.trim(), avatar })
-                back()
-              }}
-            >
-              {tr('保存', 'Save')}
-            </button>
-            <button className="link" onClick={back}>
-              <ArrowLeft />
-              {tr('返回', 'Back')}
-            </button>
+            <div className="row avatar-preview">
+              <Avatar i={avatar} color={avatarColor} />
+              <input
+                value={name}
+                aria-label={tr('棋手昵称', 'Player name')}
+                placeholder={tr('棋手昵称', 'Player name')}
+                maxLength={20}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <AvatarChoices name="avatar" value={avatar} onChange={choose} color={avatarColor} />
+            <AvatarChoices name="avatarColor" value={avatarColor} onChange={setAvatarColor} />
+            <div className="row avatar-actions">
+              <button className="link" onClick={back}>
+                <ArrowLeft />
+                {tr('返回', 'Back')}
+              </button>
+              <button
+                className="primary"
+                disabled={!name.trim()}
+                onClick={() => {
+                  edit({ name: name.trim(), avatar, avatarColor })
+                  back()
+                }}
+              >
+                <Check aria-hidden="true" />
+                {tr('保存', 'Save')}
+              </button>
+            </div>
           </>
         )}
         {error && <span role="status">{error}</span>}

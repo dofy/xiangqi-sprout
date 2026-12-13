@@ -874,6 +874,18 @@ dialog::backdrop {
 .modal .choices {
   gap: 6px;
 }
+dialog:has(.avatar-preview) {
+  max-height: calc(100svh - 24px);
+}
+.avatar-actions .primary,
+.avatar-preview input {
+  min-width: 0;
+  flex: 1;
+}
+.avatar-preview .avatar {
+  width: 50px;
+  height: 50px;
+}
 .portraits {
   --ring: var(--primary);
   --mark: white;
@@ -883,15 +895,44 @@ dialog::backdrop {
   padding: 0;
 }
 .portraits legend {
+  width: 100%;
   font-size: 15px;
   font-weight: 600;
   padding: 0;
 }
+.portraits legend > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.portraits small {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 500;
+}
+.portraits .shuffle {
+  margin-left: auto;
+  padding: 6px 10px;
+  min-height: 36px;
+  gap: 5px;
+  border-radius: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ring);
+  background: color-mix(in srgb, var(--ring) 8%, transparent);
+}
+.portraits .shuffle:hover {
+  background: color-mix(in srgb, var(--ring) 15%, transparent);
+}
+.portraits .shuffle svg {
+  width: 17px;
+  height: 17px;
+}
 .portraits div {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px 0;
-  margin-top: 10px;
+  gap: 2px 0;
+  margin-top: 5px;
 }
 .portraits label {
   display: grid;
@@ -910,12 +951,19 @@ dialog::backdrop {
   cursor: pointer;
   margin: 0;
 }
-.portraits img {
+.portraits label img {
   display: block;
-  width: min(100%, 44px);
+  width: min(100%, 42px);
   aspect-ratio: 1;
   border-radius: 50%;
   outline-offset: 2px;
+}
+.swatches label img {
+  width: min(100%, 30px);
+}
+.portraits.swatches label:has(:checked)::after {
+  bottom: 3px;
+  left: calc(50% + 4px);
 }
 .portraits label:hover img {
   outline: 2px solid var(--ring);
@@ -943,7 +991,16 @@ dialog::backdrop {
 }
 @media (max-width: 359px) {
   .portraits div {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-inline: -9px;
+  }
+}
+@media (max-height: 760px) {
+  .modal:has(.avatar-preview) {
+    gap: 8px;
+    padding-block: 12px 16px;
+  }
+  .portraits:not(.swatches) label img {
+    max-width: 36px;
   }
 }
 .sample,

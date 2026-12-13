@@ -72,7 +72,7 @@ Pieces sharing a file use front and rear from the mover’s perspective. Advisor
 
 ### One player, automatic sync
 
-Open your avatar to choose from 30 guest portraits, including chess and Xiangqi pieces, or sign in with [Yahaha](https://auth.yahaha.net/). After sign-in, choose **Edit name and avatar in Yahaha Accounts**. Save your changes there and return to either chess tab. The display name and avatar refresh without another sign-in.
+Open your avatar to edit your guest profile. Choose from 36 portraits and 11 background colors, or keep the original color. Each **Shuffle** button changes just its own selection. Select **Save** to keep the preview. You can also sign in with [Yahaha](https://auth.yahaha.net/). After sign-in, choose **Edit name and avatar in Yahaha Accounts**. Save your changes there and return to either chess tab. The display name and avatar refresh without another sign-in.
 
 | When | What happens |
 | --- | --- |

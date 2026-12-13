@@ -16,6 +16,7 @@ type Account = {
   rev?: number
   name: string
   avatar: number
+  avatarColor?: number
 }
 type State = Local & { account?: Account; warning: string; status: string; syncing: boolean }
 let vault: Vault | undefined
@@ -186,8 +187,8 @@ async function reconcile() {
   const initial = state.profile
   const headers = { 'X-Account': user.ref }
   if (!user.player) {
-    const { player, name, avatar } = initial.data
-    const created = await api<Pick<Account, 'name' | 'avatar' | 'player' | 'rev'>>(
+    const { player, name, avatar, avatarColor } = initial.data
+    const created = await api<Pick<Account, 'name' | 'avatar' | 'avatarColor' | 'player' | 'rev'>>(
       'save',
       'POST',
       headers,
@@ -195,6 +196,7 @@ async function reconcile() {
         player,
         name: name === '小棋手' || name === 'Player' ? user.name : name,
         avatar,
+        avatarColor,
       },
     )
     if (!samePlayer(initial)) return
@@ -203,13 +205,24 @@ async function reconcile() {
   }
   if (!user.player || user.rev === undefined) throw Error()
   const p = state.profile
-  const data = { ...p.data, name: user.name, avatar: user.avatar, player: user.player }
+  const data = {
+    ...p.data,
+    name: user.name,
+    avatar: user.avatar,
+    avatarColor: user.avatarColor ?? 0,
+    player: user.player,
+  }
   // Preserve the original seat identity of any guest games before adopting the cloud player.
   if (p.data.player !== user.player)
     data.games = p.data.games.map((g) =>
       g.room && !g.roomPlayer ? { ...g, roomPlayer: p.data.player } : g,
     )
-  if (p.data.player !== user.player || p.data.name !== user.name || p.data.avatar !== user.avatar)
+  if (
+    p.data.player !== user.player ||
+    p.data.name !== user.name ||
+    p.data.avatar !== user.avatar ||
+    (p.data.avatarColor ?? 0) !== data.avatarColor
+  )
     select({ ...p, data })
   while ((state.profile.rev ?? 0) < user.rev) {
     const prev = state.profile

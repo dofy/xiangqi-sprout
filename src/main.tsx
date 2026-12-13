@@ -135,7 +135,7 @@ function App() {
               aria-label={tr('我的棋手', 'My profile')}
               onClick={() => page('users')}
             >
-              <Avatar i={d.avatar} />
+              <Avatar i={d.avatar} color={d.avatarColor} />
               <b>{d.name}</b>
               {profile.key && <Cloud size={16} />}
               <ChevronDown size={16} />

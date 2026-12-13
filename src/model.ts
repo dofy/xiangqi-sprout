@@ -1,4 +1,4 @@
-import { avatars } from './avatars.ts'
+import { avatars, avatarColors } from './avatars.ts'
 
 export type Match = {
   record?: boolean
@@ -19,6 +19,7 @@ export type Save = {
   player: string
   name: string
   avatar: number
+  avatarColor?: number
   board: number
   pieces: number
   edited: number
@@ -43,7 +44,8 @@ const moves = (a: unknown, n: number) =>
   Array.isArray(a) &&
   a.length <= n &&
   a.every((m) => typeof m === 'string' && /^[a-i0-9xKQRBNPO=+#-]{1,12}$/.test(m))
-export const validAvatar = (id: unknown) => integer(id, avatars.length - 1)
+export const validAvatar = (id: unknown, color: unknown = 0) =>
+  integer(id, avatars.length - 1) && integer(color, avatarColors.length - 1)
 export const validPlayer = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)
 export function validProgress(k: string, p: Progress) {
@@ -89,7 +91,7 @@ export function valid(x: unknown): x is Save {
     typeof v.name === 'string' &&
     !!v.name.trim() &&
     v.name.length <= 32 &&
-    validAvatar(v.avatar) &&
+    validAvatar(v.avatar, v.avatarColor) &&
     validSettings(v) &&
     !!v.study &&
     typeof v.study === 'object' &&

@@ -31,7 +31,7 @@ async function read(request: Request) {
   }
 }
 
-type Display = { name: string; avatar: number }
+type Display = { name: string; avatar: number; avatarColor?: number }
 async function display(env: Env, subject: string, initial?: Display) {
   const response = await env.PROFILES.fetch('https://profiles.internal/', {
     method: 'POST',
@@ -79,13 +79,17 @@ export async function account(req: Request, env: Env) {
       typeof body.name !== 'string' ||
       !body.name.trim() ||
       body.name.length > 32 ||
-      !validAvatar(body.avatar) ||
-      Object.keys(body).length !== 3
+      !validAvatar(body.avatar, body.avatarColor) ||
+      Object.keys(body).some((key) => !['player', 'name', 'avatar', 'avatarColor'].includes(key))
     )
       return json({}, 400)
     if (!(await env.CREATE_LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || 'dev' })).success)
       return json({}, 429)
-    const profile = await display(env, u.subject, { name: body.name, avatar: body.avatar })
+    const profile = await display(env, u.subject, {
+      name: body.name,
+      avatar: body.avatar,
+      avatarColor: body.avatarColor,
+    })
     const result = await env.DB.prepare(
       'INSERT INTO player_profiles(owner,player) VALUES(?,?) ON CONFLICT(owner) DO NOTHING',
     )
