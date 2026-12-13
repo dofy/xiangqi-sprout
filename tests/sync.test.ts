@@ -73,7 +73,8 @@ test('one guest, automatic cloud adoption, conflict recovery and account isolati
     DB: binding,
     CREATE_LIMIT: { limit: () => ({ success: true }) },
     PROFILES: {
-      fetch(_url: string, init: RequestInit) {
+      fetch(url: string, init: RequestInit) {
+        if (new URL(url).pathname === '/session') return new Response(null, { status: 204 })
         const { subject, initial } = JSON.parse(String(init.body))
         if (initial && initial.profileMode !== 'default' && !profiles.has(subject))
           profiles.set(subject, initial)

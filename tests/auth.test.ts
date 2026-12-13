@@ -11,9 +11,17 @@ import { createHash } from 'node:crypto'
 test('worker login, PKCE, signed identity, single account sync and logout', async (t) => {
   const { db, binding } = database()
   const profiles = new Map<string, { name: string; avatar: number }>()
+  let blockedAt = 0, accountBlocked = false, authUnavailable = false
   const env = {
     PROFILES: {
-      fetch(_url: string, init: RequestInit) {
+      fetch(url: string, init: RequestInit) {
+        if (new URL(url).pathname === '/session') {
+          const { subject, startedAt } = JSON.parse(String(init.body))
+          assert.ok(['abc', 'other'].includes(subject))
+          assert.ok(Number.isSafeInteger(startedAt))
+          if (authUnavailable) return new Response(null, { status: 503 })
+          return new Response(null, { status: !accountBlocked && startedAt > blockedAt ? 204 : 403 })
+        }
         const { subject, initial } = JSON.parse(String(init.body))
         if (initial && !profiles.has(subject)) profiles.set(subject, initial)
         return Response.json({
@@ -225,11 +233,31 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
   assert.deepEqual(await (await save('GET', undefined, other)).json(), { rev: 0, changes: [] })
   assert.equal((await save('POST', undefined, other)).status, 201)
   assert.equal((await get()).rev, 0)
+  authUnavailable = true
+  await assert.rejects(() => get(), /session check unavailable/)
+  authUnavailable = false
+  accountBlocked = true
+  const beforeUnban = await start()
+  failed(await beforeUnban())
+  assert.equal((await get()).logged, false)
+  assert.equal((await save('GET', undefined, other)).status, 401)
+  blockedAt = Date.now()
+  accountBlocked = false
+  assert.equal((await get()).logged, false)
+  await new Promise((resolve) => setTimeout(resolve, 3))
+  const pending = await start()
+  blockedAt = Date.now()
+  failed(await pending())
+  await new Promise((resolve) => setTimeout(resolve, 3))
+  const freshLogin = await (await start())()
+  assert.equal(freshLogin.headers.get('Location'), '/#account')
+  const freshSession = freshLogin.headers.getSetCookie().find((value) => value.includes('sprout-session'))!.split(';')[0]
+  assert.equal((await get(freshSession)).logged, true)
   await account(
-    new Request(origin + '/api/account/logout', { method: 'POST', headers: { cookie: sid, origin } }),
+    new Request(origin + '/api/account/logout', { method: 'POST', headers: { cookie: freshSession, origin } }),
     env as never,
   )
-  assert.equal((await get()).logged, false)
+  assert.equal((await get(freshSession)).logged, false)
   assert.equal((await save('GET')).status, 401)
 })
 
