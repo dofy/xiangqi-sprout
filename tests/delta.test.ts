@@ -125,3 +125,23 @@ test('local encryption uses a non-exportable key and fresh IV, rejects wrong key
   new Uint8Array(a.ciphertext)[0] ^= 1
   await assert.rejects(decrypt(key, a))
 })
+
+test('retiring test snapshots leaves the current schema and account sessions available', (t) => {
+  const { db } = database()
+  t.after(() => db.close())
+  const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all()
+  assert.deepEqual(
+    tables.map((row) => row.name),
+    [
+      'book_progress',
+      'games',
+      'lesson_progress',
+      'oidc_transactions',
+      'player_profiles',
+      'player_settings',
+      'sessions',
+      'training_stats',
+    ],
+  )
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
+})
