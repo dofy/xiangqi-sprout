@@ -17,7 +17,9 @@ import {
   Users,
 } from 'lucide-react'
 import { xiang } from './variant.ts'
-import { XGame, scoreText } from './xgame'
+import { XGame } from './xgame'
+import { currentNotation } from './notation'
+import { ScoreExport } from './ScoreControls'
 import { startFen as DEFAULT_POSITION } from './course'
 import { Board, Toolbar, color, sound } from './Board'
 import { download, edit, useStore } from './store'
@@ -59,14 +61,37 @@ function verdict(g: ReturnType<typeof replay>, m: Match) {
   if (g.isDraw()) return tr('和棋', 'Draw')
   return ''
 }
-export function exportPGN(m: Match, name: string) {
+export function GameExport({
+  m,
+  name,
+  className,
+  position,
+}: {
+  position: string
+  m: Match
+  name: string
+  className?: string
+}) {
+  const g = useMemo(() => replay(m.fen ?? DEFAULT_POSITION, m.moves), [m.fen, m.moves])
+  if (g instanceof XGame)
+    return (
+      <ScoreExport
+        className={className}
+        record={m}
+        position={position}
+        meta={{ player: name, side: m.side, result: verdict(g, m) }}
+      />
+    )
+  return (
+    <button className={className} onClick={() => exportPGN(m, name)}>
+      <Download />
+      {tr('导出 PGN', 'Export PGN')}
+    </button>
+  )
+}
+function exportPGN(m: Match, name: string) {
   const g = replay(DEFAULT_POSITION, m.moves)
-  if (g instanceof XGame) {
-    const player = (m.side === 'w' ? '红方　' : '黑方　') + name.replace(/[\r\n]/g, ' ')
-    const result = verdict(g, m)
-    const text = [player, scoreText(g.labels()), result && '结果　' + result].filter(Boolean).join('\n')
-    return download('xiangqi-' + m.start + '.txt', text)
-  }
+  if (g instanceof XGame) return
   const white = m.side === 'w'
   const res = m.winner
     ? m.winner === 'draw'
@@ -266,10 +291,11 @@ export function Game({ m }: { m: Match }) {
   const index = at === null ? m.moves.length : Math.min(at, m.moves.length)
   const game = useMemo(() => replay(DEFAULT_POSITION, m.moves.slice(0, index)), [m.moves, index])
   const result = verdict(game, m)
+  const format = currentNotation()
   const labels = useMemo(() => {
     const full = replay(DEFAULT_POSITION, m.moves)
-    return full instanceof XGame ? full.labels() : m.moves
-  }, [m.moves])
+    return full instanceof XGame ? full.labels(format) : m.moves
+  }, [m.moves, format])
   const live = at === null
   const ai = game.turn() !== m.side
   const ready = !ai && !result && live
@@ -465,10 +491,7 @@ export function Game({ m }: { m: Match }) {
             </button>
           </div>
           <div className="row navfoot">
-            <button className="secondary" onClick={() => exportPGN(m, d.name)}>
-              <Download />
-              {xiang ? tr('导出棋谱', 'Export game') : tr('导出 PGN', 'Export PGN')}
-            </button>
+            <GameExport position={game.fen()} className="secondary" m={m} name={d.name} />
             {!live ? (
               <button className="primary" onClick={() => review(m.moves.length)}>
                 <Play />

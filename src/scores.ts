@@ -1,7 +1,7 @@
 import { tr } from './language.ts'
 import { Chess } from 'chess.js'
-import { XGame, notation, xMoves } from './xgame.ts'
-import { makeUci, parseUci } from 'elephantops/util'
+import { readXiangqi, ScoreError } from './xiangqiScore.ts'
+export { ScoreError }
 export type Score = {
   id: string
   title: string
@@ -9,6 +9,7 @@ export type Score = {
   moves: string[]
   notes: Record<number, string>
   source?: string
+  fen?: string
 }
 export const western: Score[] = [
   {
@@ -101,26 +102,6 @@ export const eastern: Score[] = [
     },
   },
 ]
-const normalize = (s: string) =>
-  s
-    .normalize('NFKC')
-    .replaceAll('馬', '马')
-    .replaceAll('車', '车')
-    .replaceAll('砲', '炮')
-    .replaceAll('進', '进')
-    .replaceAll('後', '后')
-    .replaceAll('將', '将')
-    .replaceAll('帥', '帅')
-    .replaceAll('仕', '士')
-    .replaceAll('相', '象')
-    .replace(/[一二三四五六七八九]/g, (c) => String('一二三四五六七八九'.indexOf(c) + 1))
-export class ScoreError extends Error {
-  readonly describe: () => string
-  constructor(describe: () => string) {
-    super(describe())
-    this.describe = describe
-  }
-}
 export function readScore(text: string, x: boolean) {
   if (text.length > 32000) throw new ScoreError(() => tr('棋谱过长', 'Game record is too long'))
   if (!x) {
@@ -135,23 +116,5 @@ export function readScore(text: string, x: boolean) {
       )
     return line
   }
-  const g = new XGame()
-  const body = text
-    .normalize('NFKC')
-    .replace(/^(?:红方|黑方|结果)[ \t:：]+.*$/gm, '')
-    .replace(/(^|[\s,。、])\d+[.、]/g, ' ')
-  const s = normalize(body).replace(/[\s,，。、]+/g, '')
-  let cursor = 0
-  while (cursor < s.length) {
-    const chunk = s.slice(cursor)
-    // Keep older board exports readable without exposing their internal coordinates.
-    const coord = chunk.match(/^[a-i](?:10|[1-9])[a-i](?:10|[1-9])/)?.[0]
-    const candidates = xMoves(g.pos).filter((m) => normalize(notation(g.pos, m)) === chunk.slice(0, 4))
-    if (!coord && candidates.length !== 1)
-      throw new ScoreError(() => tr('请检查第 ', 'Check move ') + (1 + g.line.length) + tr(' 手', ''))
-    g.move(coord || makeUci(candidates[0]))
-    cursor += coord?.length || 4
-  }
-  if (!g.line.length) throw new ScoreError(() => tr('没有可读的着法', 'No readable moves found'))
-  return g.line
+  return readXiangqi(text).moves
 }

@@ -1,3 +1,4 @@
+import { currentNotation, letters, type Notation } from './notation.ts'
 import { inEnglish } from './language.ts'
 import { Xiangqi } from 'elephantops/xiangqi'
 import { INITIAL_FEN, parseFen, makeFen } from 'elephantops/fen'
@@ -68,7 +69,7 @@ function pieceName(pos: Xiangqi, from: number) {
   return (onFile.length === 2 ? '前后' : '前中后')[onFile.indexOf(from)] + mark
 }
 
-export function notation(pos: Xiangqi, move: Move) {
+export function notation(pos: Xiangqi, move: Move, format: Notation = 'zh') {
   const red = pos.board.get(move.from)!.color === 'red'
   const dif = Math.floor(move.to / 9) - Math.floor(move.from / 9)
   const action = !dif ? '平' : dif * (red ? 1 : -1) > 0 ? '进' : '退'
@@ -78,13 +79,32 @@ export function notation(pos: Xiangqi, move: Move) {
         ? chinese[Math.abs(dif)]
         : String(Math.abs(dif))
       : fileLabel(move.to % 9, red)
-  return pieceName(pos, move.from) + action + dest
+  const name = pieceName(pos, move.from)
+  const label = name + action + dest
+  if (format === 'zh') return label
+  // WXF 7.5 numbers stacked soldiers from the front within their own file.
+  if (/^[前中后一二三四五][兵卒]$/.test(name)) {
+    const pawns = [...pos.board.pieces(pos.turn, 'pawn')].filter((s) => s % 9 === move.from % 9)
+    if (pawns.length === 2 && /^[前后]/.test(name)) return letters(label)
+    const index = (red ? pawns.reverse() : pawns).indexOf(move.from) + 1
+    return String(index) + (red ? 9 - (move.from % 9) : (move.from % 9) + 1) + letters(action + dest)
+  }
+  return letters(label)
 }
 
-export function scoreText(labels: string[]) {
+export function moveNumber(ply: number, blackFirst = false, fullmove = 1) {
+  if (!ply && blackFirst) return fullmove + '... '
+  const offset = ply + Number(blackFirst)
+  return offset % 2 ? '' : fullmove + offset / 2 + '. '
+}
+
+export function scoreText(labels: string[], blackFirst = false, fullmove = 1) {
   const rows: string[] = []
-  for (let i = 0; i < labels.length; i += 2)
-    rows.push(i / 2 + 1 + '. ' + labels.slice(i, i + 2).join('　'))
+  for (const [i, label] of labels.entries()) {
+    const prefix = moveNumber(i, blackFirst, fullmove)
+    if (prefix) rows.push(prefix + label)
+    else rows[rows.length - 1] += '　' + label
+  }
   return rows.join('\n')
 }
 export class XGame {
@@ -133,14 +153,14 @@ export class XGame {
   history() {
     return this.line
   }
-  describe(s: string) {
-    return notation(this.pos, parseUci(s)!)
+  describe(s: string, format = currentNotation()) {
+    return notation(this.pos, parseUci(s)!, format)
   }
-  labels() {
+  labels(format = currentNotation()) {
     const p = this.initial.clone()
     return this.line.map((s) => {
       const m = parseUci(s)!
-      const n = notation(p, m)
+      const n = notation(p, m, format)
       p.play(m)
       return n
     })

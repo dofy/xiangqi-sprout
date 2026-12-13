@@ -145,3 +145,35 @@ test('retiring test snapshots leaves the current schema and account sessions ava
   )
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
 })
+
+test('shared saves preserve a black-to-move Xiangqi endgame, even with no recorded moves', async (t) => {
+  const { validGame } = await import('../src/model.ts')
+  const { XGame } = await import('../src/xgame.ts')
+  const { db, binding } = database()
+  t.after(() => db.close())
+  db.exec("INSERT INTO player_profiles VALUES('a','A',0)")
+  const sql = binding as never
+  const fen = '9/9/3k5/9/9/9/4R4/3A5/4K4/8r b - - 0 1'
+  const record: Match = { ...game(), x: true, record: true, side: 'b', moves: [], fen }
+  assert.ok(validGame(record))
+  for (const overrides of [
+    { x: false },
+    { record: false },
+    { room: true },
+    { moves: ['a1a2'] },
+    { fen: 'invalid' },
+    { side: 'w' },
+  ])
+    assert.equal(validGame({ ...record, ...overrides } as Match), false)
+  const changes: Change[] = [{ kind: 'game', value: record }]
+  assert.equal(await push(sql, 'a', 0, changes), 1)
+  const page = await pull(sql, 'a', 0)
+  assert.deepEqual(page.changes, changes)
+  const other = applyPage(fresh('Player'), page.changes, page.rev)
+  assert.equal(other.data.games[0].fen, fen)
+  const board = new XGame(other.data.games[0].fen)
+  board.move('i1i2')
+  const next = { ...record, moves: board.history(), time: 6 }
+  assert.equal(await push(sql, 'a', 1, [{ kind: 'game', value: next }]), 2)
+  assert.deepEqual((await pull(sql, 'a', 1)).changes, [{ kind: 'game', value: next }])
+})

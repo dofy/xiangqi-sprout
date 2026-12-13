@@ -2,7 +2,11 @@
 ;(() => {
   const root = document.documentElement
   const media = window.matchMedia('(prefers-color-scheme: dark)')
-  const allowed = { language: ['auto', 'zh', 'en'], theme: ['auto', 'light', 'dark'] }
+  const allowed = {
+    notation: ['auto', 'zh', 'wxf'],
+    language: ['auto', 'zh', 'en'],
+    theme: ['auto', 'light', 'dark'],
+  }
   const read = (key) => {
     try {
       const value = localStorage.getItem('yahaha.' + key)
@@ -12,13 +16,12 @@
   }
   function apply() {
     const { language, theme } = root.dataset
-    root.lang = (language === 'auto' ? navigator.language : language).startsWith('zh')
-      ? 'zh-CN'
-      : 'en'
+    root.lang = (language === 'auto' ? navigator.language : language).startsWith('zh') ? 'zh-CN' : 'en'
     root.dataset.color = theme === 'auto' ? (media.matches ? 'dark' : 'light') : theme
     root.style.colorScheme = root.dataset.color
     window.dispatchEvent(new Event('yahaha-preferences'))
   }
+  root.dataset.notation = read('notation')
   root.dataset.language = read('language')
   root.dataset.theme = read('theme')
   apply()

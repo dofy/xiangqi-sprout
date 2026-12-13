@@ -18,7 +18,7 @@ const page = `
   UNION ALL
   SELECT rev,'game',json_object('id',game,'variant',variant,'kind',kind,'side',side,
     'level',level,'start',started,'time',updated,'moves',json(moves),'resigned',resigned,
-    'winner',winner,'roomPlayer',room_player)
+    'winner',winner,'roomPlayer',room_player,'fen',start_fen)
   FROM games WHERE owner=? AND rev>?
   ORDER BY rev LIMIT ?`
 
@@ -33,10 +33,11 @@ function change(row: Row): Change {
       return { kind: 'study', id, value: progress }
     }
     case 'game': {
-      const { variant, kind, roomPlayer, winner, resigned, ...fields } = value
+      const { variant, kind, roomPlayer, fen, winner, resigned, ...fields } = value
       const game: Match = { ...fields, x: variant === 'xiangqi', resigned: !!resigned }
       if (kind === 'record') game.record = true
       if (kind === 'friend') game.room = true
+      if (fen) game.fen = fen
       if (roomPlayer) game.roomPlayer = roomPlayer
       if (winner) game.winner = winner
       return { kind: 'game', value: game }
@@ -125,6 +126,7 @@ export async function push(db: D1Database, owner: string, base: number, changes:
             'resigned',
             'winner',
             'room_player',
+            'start_fen',
             'rev',
           ],
           ['game'],
@@ -140,6 +142,7 @@ export async function push(db: D1Database, owner: string, base: number, changes:
             Number(v.resigned),
             v.winner || null,
             v.roomPlayer ?? null,
+            v.fen ?? null,
             rev,
           ],
         )

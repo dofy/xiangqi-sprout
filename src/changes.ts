@@ -67,6 +67,7 @@ function same(a: Change, b: Change) {
       y = b.value
     return (
       x.start === y.start &&
+      x.fen === y.fen &&
       x.time === y.time &&
       x.side === y.side &&
       x.level === y.level &&

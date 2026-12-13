@@ -188,7 +188,8 @@ export class Table {
           this.game = g
         }
         const board = this.game
-        if (!board.moves({ verbose: true }).some((m) => m.san === cmd.move)) return
+        if (!board.moves({ verbose: true }).some((m) => typeof m !== 'string' && m.san === cmd.move))
+          return
         board.move(cmd.move)
         r.moves.push(cmd.move)
         if (board.isCheckmate() || (xiang && board.isStalemate()))

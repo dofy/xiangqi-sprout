@@ -16,14 +16,13 @@ import {
   ChevronLeft,
   ChevronRight,
   SkipForward,
-  Download,
 } from 'lucide-react'
 import { replay, startFen } from './course'
 import { Board, color, sound } from './Board'
 import { edit, useStore } from './store'
 import { xiang } from './variant'
 import { XGame } from './xgame'
-import { exportPGN } from './Match'
+import { GameExport } from './Match'
 import { Avatar } from './Settings'
 import type { RoomUpdate, SeatedPlayer } from './room'
 import './friend.css'
@@ -272,12 +271,7 @@ export function Friend({ id, mode, showAccount }: Props) {
               <RotateCcw />
               {tr('翻转', 'Flip')}
             </button>
-            {saved && !spectator && (
-              <button onClick={() => exportPGN(saved, d.name)}>
-                <Download />
-                {tr('导出棋谱', 'Export game')}
-              </button>
-            )}
+            {saved && !spectator && <GameExport position={game.fen()} m={saved} name={d.name} />}
           </div>
         </div>
         <div className="panel stack room-panel">

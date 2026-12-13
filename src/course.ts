@@ -1,5 +1,6 @@
 import { translate } from './content.ts'
-import { inEnglish } from './language.ts'
+import { currentNotation, moveText } from './notation.ts'
+import { inEnglish, tr } from './language.ts'
 import { xiang } from './variant.ts'
 import { XGame, INITIAL_FEN } from './xgame.ts'
 import { xchapters } from './xcourse.ts'
@@ -457,18 +458,43 @@ const source = xiang
       { title: '实战策略', desc: '主动出子，保护自己的王', lessons: strategy },
     ]
 function localizedChapters() {
-  if (!inEnglish()) return source
-  return source.map((chapter) => ({
-    title: translate(chapter.title),
-    desc: translate(chapter.desc),
-    lessons: chapter.lessons.map((l): Lesson => ({
+  const translated = !inEnglish()
+    ? source
+    : source.map((chapter) => ({
+        title: translate(chapter.title),
+        desc: translate(chapter.desc),
+        lessons: chapter.lessons.map((l): Lesson => ({
+          ...l,
+          title: l.mate?.en.title ?? translate(l.title),
+          text: l.mate?.en.text ?? translate(l.text),
+          hint: l.mate?.en.hint ?? translate(l.hint),
+          why: l.mate?.en.why ?? translate(l.why),
+          quiz: l.quiz?.map(translate),
+          notes: l.notes?.map(translate),
+        })),
+      }))
+  if (!xiang || currentNotation() === 'zh') return translated
+  return translated.map((c) => ({
+    ...c,
+    lessons: c.lessons.map((l): Lesson => ({
       ...l,
-      title: l.mate?.en.title ?? translate(l.title),
-      text: l.mate?.en.text ?? translate(l.text),
-      hint: l.mate?.en.hint ?? translate(l.hint),
-      why: l.mate?.en.why ?? translate(l.why),
-      quiz: l.quiz?.map(translate),
-      notes: l.notes?.map(translate),
+      text:
+        l.id === 'x-read'
+          ? tr(
+              '试走 C2=5。C 是炮，2 是起始路，= 表示平移，5 是目标路。这里红方用大写，黑方用小写，例如 h8+7 表示黑马从 8 路进到 7 路。',
+              'Try C2=5. C stands for cannon, 2 is the starting file, = means sideways and 5 is the destination file. We show Red in uppercase and Black in lowercase. Black can reply h8+7 to develop a horse.',
+            )
+          : moveText(l.text),
+      hint: moveText(l.hint),
+      why:
+        l.id === 'x-read'
+          ? tr(
+              '从走棋方的右手边数路。+ 表示进，− 表示退。直进直退时末位记步数，如 R1+1。斜走时末位记目标路，如 H2+3。',
+              'Count files from the mover’s right. Use + to advance and − to retreat. The last digit gives the distance for a straight move such as R1+1, or the destination file for a move such as H2+3.',
+            )
+          : moveText(l.why),
+      notes: l.notes?.map(moveText),
+      quiz: l.quiz?.map(moveText),
     })),
   }))
 }

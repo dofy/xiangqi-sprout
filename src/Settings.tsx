@@ -1,3 +1,4 @@
+import { NotationPicker } from './ScoreControls'
 import { rememberRoom } from './roomReturn'
 import { ConfirmButton } from './ui/Actions'
 import { Picker } from './ui/SelectField'
@@ -219,6 +220,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                   ]}
                 />
               </div>
+              <NotationPicker />
             </div>
             <b>{tr('棋盘皮肤', 'Board themes')}</b>
             <div className="row choices">

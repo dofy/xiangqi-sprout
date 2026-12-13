@@ -14,14 +14,19 @@ import {
   Play,
   Pause,
   BookOpen,
-  Download,
+  Undo2,
+  Swords,
+  Save,
   CheckCircle2,
 } from 'lucide-react'
 import { useStore, edit } from './store'
-import { eastern, western, readScore, ScoreError, type Score } from './scores'
+import { eastern, western, type Score } from './scores'
+import { ImportRecord, ScoreExport, NotationPicker } from './ScoreControls'
+import { currentNotation, moveText } from './notation'
+import { maxPlies, type RecordLine } from './xiangqiScore'
 import { xiang } from './variant'
 import { chapters, replay, startFen } from './course'
-import { XGame } from './xgame'
+import { XGame, moveNumber } from './xgame'
 import { Board, sound, color } from './Board'
 import { uid } from './model'
 import { stamp } from './Match'
@@ -37,26 +42,31 @@ export function Book({ id }: { id?: string }) {
     intro: translate(b.intro),
     notes: Object.fromEntries(Object.entries(b.notes).map(([k, n]) => [k, translate(n)])),
   }))
-  const [input, show] = useState(false)
-  const [text, type] = useState('')
-  const [error, say] = useNotice()
   const own = d.games
-    .filter((m) => !!m.x === xiang && m.moves.length)
+    .filter((m) => !!m.x === xiang && (m.moves.length || m.fen))
     .map((m): Score => ({
       id: m.id,
       title:
         (m.record
-          ? tr('导入棋谱', 'Import game')
+          ? m.fen
+            ? tr('导入局面', 'Imported position')
+            : tr('导入棋谱', 'Imported game')
           : m.room
             ? tr('好友棋局', 'Friend game')
             : tr('人机棋局', 'Computer game')) +
         ' · ' +
         stamp(m.start),
-      intro: tr(
-        '选一个转折点，试着从当时的局面猜出下一手。',
-        'Find a turning point and guess the next move.',
-      ),
+      intro: m.fen
+        ? tr(
+            '从导入局面开始，逐手复盘或另存试走变化。',
+            'Replay from the imported position or save your own continuation.',
+          )
+        : tr(
+            '选一个转折点，试着从当时的局面猜出下一手。',
+            'Find a turning point and guess the next move.',
+          ),
       moves: m.moves,
+      fen: m.fen,
       notes: {},
     }))
   const opening = chapters[3].lessons.map((l): Score => ({
@@ -67,30 +77,30 @@ export function Book({ id }: { id?: string }) {
     notes: Object.fromEntries(l.notes!.map((n, i) => [Math.min(2 * i + 2, l.line.length), n])),
   }))
   const selected = [...books, ...own, ...opening].find((b) => b.id === id)
-  function load() {
-    try {
-      const moves = readScore(text.trim(), xiang)
-      if (moves.length > 500)
-        throw new ScoreError(() => tr('最多可导入 500 手', 'Import up to 500 moves.'))
-      const id = uid(),
-        t = Date.now()
-      edit({
-        games: [
-          { record: true, x: xiang, id, start: t, time: t, moves, level: 0, side: 'w', resigned: false },
-          ...d.games,
-        ],
-      })
-      location.hash = 'book/' + id
-    } catch (e) {
-      say(
-        e instanceof ScoreError
-          ? e.describe
-          : () =>
-              tr('无法读取，请检查初始局面和着法格式。', 'Check the starting position and move format.'),
-      )
-    }
+  function save({ fen, moves }: RecordLine) {
+    const id = uid(),
+      t = Date.now()
+    const side = fen ? new XGame(fen).turn() : 'w'
+    edit({
+      games: [
+        {
+          record: true,
+          x: xiang,
+          id,
+          ...(fen ? { fen } : {}),
+          start: t,
+          time: t,
+          moves,
+          level: 0,
+          side,
+          resigned: false,
+        },
+        ...d.games,
+      ],
+    })
+    location.hash = 'book/' + id
   }
-  if (selected) return <Viewer score={selected} />
+  if (selected) return <Viewer key={selected.id} score={selected} save={save} />
   function list(items: Score[]) {
     return items.map((b) => {
       const progress = d.study[slug(b.id)]
@@ -100,7 +110,14 @@ export function Book({ id }: { id?: string }) {
           <div>
             <b>{b.title}</b>
             <small>
-              {progress?.ply || 0} / {b.moves.length} {tr('手', b.moves.length === 1 ? 'move' : 'moves')}
+              {b.moves.length
+                ? (progress?.ply || 0) +
+                  ' / ' +
+                  b.moves.length +
+                  tr(' 手', b.moves.length === 1 ? ' move' : ' moves')
+                : tr('自由试走', 'Explore freely')}
+              {b.fen &&
+                ' · ' + (b.fen.includes(' b ') ? tr('黑先', 'Black first') : tr('红先', 'Red first'))}
             </small>
           </div>
           <span className="push row">
@@ -124,43 +141,7 @@ export function Book({ id }: { id?: string }) {
             {tr('先学读谱 →', 'Learn notation →')}
           </a>
         </p>
-        <button className="secondary" onClick={() => show(!input)}>
-          <Download />
-          {input
-            ? tr('收起', 'Close')
-            : xiang
-              ? tr('粘贴中文棋谱', 'Paste Chinese notation')
-              : tr('导入 PGN', 'Import PGN')}
-        </button>
-        {input && (
-          <div className="stack import">
-            <small>
-              {tr(
-                '从标准初始局面开始，只导入主线，最多 500 手。',
-                'Start from the standard position. Only the main line is saved, up to 500 moves.',
-              )}
-              {xiang
-                ? tr(
-                    '使用中文纵线记谱，红方用一至九，黑方用 1 至 9。可直接粘贴本站导出的棋谱。外部棋谱请去掉评注与分支。',
-                    'Use traditional Chinese file notation, 一 to 九 for Red and 1 to 9 for Black. You can paste an export from this site. Remove annotations and variations from other games.',
-                  )
-                : tr('可粘贴 PGN 或英文代数记谱。', 'Paste PGN or algebraic notation.')}
-            </small>
-            <textarea
-              aria-label={tr('棋谱内容', 'Game record')}
-              maxLength={32000}
-              placeholder={
-                xiang ? '1. 炮二平五 马8进7  2. 马二进三 马2进3' : '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5'
-              }
-              value={text}
-              onChange={(e) => type(e.target.value)}
-            />
-            {error && <span className="danger">{error}</span>}
-            <button disabled={!text.trim()} className="primary" onClick={load}>
-              {tr('保存到我的棋谱', 'Add to my library')}
-            </button>
-          </div>
-        )}
+        <ImportRecord save={save} />
       </div>
       <div className="twocol">
         <div className="stack">
@@ -190,7 +171,17 @@ export function Book({ id }: { id?: string }) {
     </main>
   )
 }
-function Viewer({ score: s }: { score: Score }) {
+type SaveLine = (line: RecordLine) => void
+function Viewer({ score: s, save }: { score: Score; save: SaveLine }) {
+  const [study, explore] = useState(s.moves.length ? undefined : s.fen)
+  if (study)
+    return (
+      <Explore fen={study} save={save} back={s.moves.length ? () => explore(undefined) : undefined} />
+    )
+  return <Replay score={s} explore={explore} />
+}
+
+function Replay({ score: s, explore }: { score: Score; explore: (fen: string) => void }) {
   const {
     profile: { data: d },
     reverse,
@@ -205,11 +196,15 @@ function Viewer({ score: s }: { score: Score }) {
     [auto, setAuto] = useState(false),
     [guess, setGuess] = useState(false),
     [msg, tell] = useNotice()
-  const game = useMemo(() => replay(startFen, s.moves.slice(0, i)), [s.moves, i])
+  const fen = s.fen ?? startFen
+  const format = currentNotation()
+  const game = useMemo(() => replay(fen, s.moves.slice(0, i)), [fen, s.moves, i])
   const labels = useMemo(() => {
-    const full = replay(startFen, s.moves)
-    return full instanceof XGame ? full.labels() : s.moves
-  }, [s.moves])
+    const full = replay(fen, s.moves)
+    return full instanceof XGame ? full.labels(format) : s.moves
+  }, [fen, s.moves, format])
+  const blackFirst = fen.includes(' b ')
+  const fullmove = Number(fen.split(' ')[5]) || 1
   function step(ply: number, manual = true) {
     if (manual) setAuto(false)
     const now = Date.now()
@@ -296,7 +291,8 @@ function Viewer({ score: s }: { score: Score }) {
         </div>
         <section className="panel coach score">
           <h2>{s.title}</h2>
-          <p>{s.intro}</p>
+          <p>{moveText(s.intro)}</p>
+          <NotationPicker />
           <Slider label={tr('棋谱进度', 'Replay progress')} max={n} value={i} onChange={step} />
           <div className="row spread">
             <b>
@@ -320,7 +316,7 @@ function Viewer({ score: s }: { score: Score }) {
               {i ? labels[i - 1] + '　' : ''}
               {i === n ? tr('全谱结束', 'End of game') : color(game.turn()) + tr('方走棋', ' to move')}
             </b>
-            {s.notes[i] ||
+            {(s.notes[i] && moveText(s.notes[i])) ||
               (i === n
                 ? tr('回到前面的局面，试试遮谱猜招。', 'Rewind and try guessing the moves.')
                 : guess
@@ -334,7 +330,7 @@ function Viewer({ score: s }: { score: Score }) {
             )}
           </div>
           <div
-            className="history scroll"
+            className={'history scroll' + (blackFirst ? ' black-first' : '')}
             ref={(el) => {
               if (el) {
                 const a = el.querySelector<HTMLElement>('.selected')
@@ -344,15 +340,133 @@ function Viewer({ score: s }: { score: Score }) {
           >
             {shown.map((label, j) => (
               <button key={j} onClick={() => step(j + 1)} className={j === i - 1 ? 'selected' : ''}>
-                {j % 2 === 0 ? j / 2 + 1 + '. ' : ''}
+                {moveNumber(j, blackFirst, fullmove)}
                 {label}
               </button>
             ))}
+          </div>
+          <div className="score-actions">
+            <button className="secondary" onClick={() => explore(game.fen())}>
+              <Swords />
+              {tr('从此处试走', 'Explore here')}
+            </button>
+            <ScoreExport className="secondary" record={s} position={game.fen()} />
           </div>
           {s.source && (
             <a className="link" target="_blank" rel="noreferrer" href={s.source}>
               {tr('查看棋谱出处', 'View source')}
             </a>
+          )}
+        </section>
+      </div>
+    </main>
+  )
+}
+
+function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () => void }) {
+  const { profile, reverse, volume, muted } = useStore()
+  const [flip, setFlip] = useState(reverse)
+  const [moves, setMoves] = useState<string[]>([])
+  const [message, tell] = useNotice()
+  const game = useMemo(() => {
+    const g = new XGame(fen)
+    for (const m of moves) g.move(m)
+    return g
+  }, [fen, moves])
+  const blackFirst = fen.includes(' b ')
+  const fullmove = Number(fen.split(' ')[5]) || 1
+  const stop = game.isCheckmate() || game.isStalemate() || moves.length >= maxPlies
+  function undo(n: number) {
+    setMoves(moves.slice(0, n))
+    tell()
+  }
+  return (
+    <main className="wrap">
+      <div className="crumb">
+        <a href="#book">
+          <ArrowLeft />
+          {tr('棋谱研习', 'Game library')}
+        </a>
+        <ChevronRight />
+        {tr('局面试走', 'Explore position')}
+      </div>
+      <div className="stage">
+        <div className="playfield">
+          <Board
+            key={moves.length}
+            game={game}
+            {...profile.data}
+            flipped={flip}
+            disabled={stop}
+            onInvalid={() => tell(() => tr('请按规则走棋。', 'Choose a legal move.'))}
+            onMove={(move) => {
+              setMoves([...moves, move])
+              tell()
+              sound(muted ? 0 : volume, 'move')
+            }}
+          />
+          <div className="tools">
+            <button onClick={() => setFlip(!flip)}>
+              <FlipVertical2 />
+              {tr('翻转', 'Flip')}
+            </button>
+            <button disabled={!moves.length} onClick={() => undo(-1)}>
+              <Undo2 />
+              {tr('悔棋', 'Undo')}
+            </button>
+            <button disabled={!moves.length} onClick={() => undo(0)}>
+              <ChevronsLeft />
+              {tr('重置', 'Reset')}
+            </button>
+          </div>
+        </div>
+        <section className="panel coach score">
+          <h2>
+            <Swords />
+            {tr('局面试走', 'Explore position')}
+          </h2>
+          <p>
+            {tr(
+              '轮流替红黑双方走棋。另存变化会创建一份新棋谱，原局面保持不变。',
+              'Play both sides. Save a separate line to keep your moves and preserve the original position.',
+            )}
+          </p>
+          <NotationPicker />
+          <div className="task" role="status">
+            <b>
+              {game.isCheckmate()
+                ? tr('将死', 'Checkmate')
+                : game.isStalemate()
+                  ? tr('困毙', 'Stalemate')
+                  : stop
+                    ? tr('已达 500 手', '500 moves reached')
+                    : color(game.turn()) + tr('方走棋', ' to move')}
+            </b>
+            {message ||
+              (game.isCheck() && !stop
+                ? tr('正在被将军，请先应将。', 'You are in check.')
+                : tr('已试走 ', 'Moves played · ') + moves.length + tr(' 手', ''))}
+          </div>
+          <div className={'history scroll' + (blackFirst ? ' black-first' : '')}>
+            {game.labels().map((m, i) => (
+              <span key={i}>
+                {moveNumber(i, blackFirst, fullmove)}
+                {m}
+              </span>
+            ))}
+          </div>
+          <div className="score-actions">
+            <button className="primary" disabled={!moves.length} onClick={() => save({ fen, moves })}>
+              <Save />
+              {tr('另存变化', 'Save line')}
+            </button>
+            <ScoreExport className="secondary" record={{ fen, moves }} position={game.fen()} />
+          </div>
+          {back && (
+            <button className="link" onClick={back}>
+              <ArrowLeft />
+              {tr('返回原谱', 'Back to game')}
+            </button>
           )}
         </section>
       </div>

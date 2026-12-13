@@ -253,7 +253,8 @@ async function reconcile() {
     if (!samePlayer(prev) || state.profile.rev !== prev.rev) return
     if (!(page.rev > (prev.rev ?? 0)) || !page.changes.every(validChange)) throw Error()
     for (const c of page.changes) {
-      if (c.kind === 'game') replay(c.value.x ? INITIAL_FEN : DEFAULT_POSITION, c.value.moves)
+      if (c.kind === 'game')
+        replay(c.value.fen ?? (c.value.x ? INITIAL_FEN : DEFAULT_POSITION), c.value.moves)
       if (c.kind === 'study') {
         const lesson = lessons.find((l) => l.id === c.id)
         if (lesson && !lesson.quiz && !lesson.targets) replay(lesson.fen, c.value.line)

@@ -41,7 +41,7 @@ The tests enumerate legal first moves, replies and mating finishes, compare the 
 
 </details>
 
-The interface, lessons and commentary are available in English and Simplified Chinese. The site follows your browser language and system theme on your first visit. Use the palette button to change either. Each browser remembers your language, theme, sound and board orientation for this site. Your player profile keeps your choice of five board styles and three piece sets.
+The interface, lessons and commentary are available in English and Simplified Chinese. The site follows your browser language and system theme on your first visit. Use the palette button to change either. Each browser remembers your language, move notation, theme, sound and board orientation for this site. Your player profile keeps your choice of five board styles and three piece sets.
 
 Piece inscriptions are SVG outlines, optically centered on each disc. The board and all three style previews use the same artwork without loading external fonts. The river reads 楚河漢界 in small seal script.
 
@@ -51,7 +51,7 @@ The annotated games include [The Thirteen-Move Horse Sacrifice](https://zh.wikip
 
 ### Try Central Cannon vs. Screen Horses
 
-[Play the guided opening](https://xiangqi.yahaha.net/#lesson/x-center) or copy the [three-turn example in Chinese notation](docs/examples/central-cannon.txt). Open [Study](https://xiangqi.yahaha.net/#book), choose **Paste Chinese notation**, paste the moves and select **Add to my library**.
+[Play the guided opening](https://xiangqi.yahaha.net/#lesson/x-center) or copy the [three-turn example in Chinese notation](docs/examples/central-cannon.txt). Open [Study](https://xiangqi.yahaha.net/#book), choose **Import game or position**, paste the moves and select **Add to my library**.
 
 Each side counts files from its own right.
 
@@ -63,7 +63,34 @@ Each side counts files from its own right.
 
 Pause after Black’s second move. Both horses now guard the central soldier. This formation gives the Screen Horses defense its name.
 
-The importer accepts a complete Sprout text export or a main line in simplified or traditional Chinese from the initial position, up to 500 individual moves. Turn numbers, full-width and half-width digits, and legacy coordinate imports are supported. Remove headings, results, notes and variations from external records.
+### Choose a notation
+
+The default follows the interface. Chinese shows **炮二平五 马8进7**. English shows **C2=5 h8+7**. Pick either style in Study, next to the move list, or in Appearance & sound. The choice stays in this browser and applies to lessons, replays and live games. Switch back to **Match interface language** at any time.
+
+The letters are K for general, A for advisor, E for elephant, H for horse, R for chariot, C for cannon and P for soldier. Use `+` to advance, `-` to retreat and `=` to move sideways. See [World Xiangqi Rules, articles 7.4–7.5](https://www.wxf-xiangqi.org/images/wxf-rules/2018_World_XiangQi_Rules_English2018.pdf#page=24). Sprout uses lowercase for Black on screen and in plain text, as [Xiangqi Arena](https://www.xqarena.com/zh-hant/how-to-play) does. Both uppercase and lowercase input work.
+
+### Import an endgame
+
+Open [Study](https://xiangqi.yahaha.net/#book) → **Import game or position**. Paste this [XQBase example](https://www.xqbase.com/protocol/cchess_fen.htm), or choose a file. Click **Add to my library**.
+
+```text
+9/9/3k5/9/9/9/4R4/3A5/4K4/8r b - - 0 1
+```
+
+Black moves first. Try moving the chariot back one step. **Save line** creates a separate entry so you can revisit the original. A position with no moves opens directly in exploration mode. For a game with moves, pause at any point and choose **Explore here** to try an alternative.
+
+| Input | Example or behavior |
+| --- | --- |
+| Chinese and WXF | Simplified or traditional Chinese, `C2=5 h8+7` or `C2.5 H8+7`. Turn numbers are optional. |
+| [Xiangqi PGN](https://www.xqbase.com/protocol/cchess_pgn.htm) | Include a `[FEN "..."]` header for a nonstandard start. |
+| Xiangqi FEN | Ten ranks. Use `w` or `r` for Red, `b` for Black. For a board alone, choose the side to move. H/E and N/B are accepted. |
+| ICCS and UCCI | `H2-E2 H9-G7` or `position startpos moves h2e2 h9g7`. For an endgame, use `position fen <FEN> moves i0i1 e1e0`. External coordinates use ranks 0–9. |
+| DhtmlXQ | Paste the original `DhtmlXQ_binit` and `DhtmlXQ_movelist` tags, including their closing tags. |
+| XQF | Choose a binary file. Versions 10–18 are recognized. Tested with samples of 10, 11, 12, 13, 16 and 18 from [qp-corpus](https://github.com/jxsword/qp-corpus). |
+
+Import one game at a time. Files can be up to 1 MiB, with up to 32,000 characters in text records (UTF-8 or GB18030) and 500 individual moves. Import keeps only the starting position and main line. Variations, annotations and player metadata are omitted. Illegal moves stop the import before it saves anything. The original file stays on your device. Signing in syncs the saved position and moves.
+
+**Export game** previews the full main line as TXT or PGN in either notation. For compatibility with [traditional Xiangqi PGN readers](https://www.xqbase.com/protocol/cchess_move.htm), WXF PGN uses `C2.5 H8+7`. Select **FEN** to copy or download only the position currently shown, including the side to move. Your export choice leaves your display preference unchanged.
 
 ### Reading the board
 
@@ -106,7 +133,7 @@ Only a guest profile you explicitly saved can replace untouched registration def
 | --- | --- |
 | Lessons, training results, study positions and games | One encrypted browser cache per site. Sign in to merge with your shared D1 player. |
 | Board colors and piece styles | Local for guests. Shared across both chess sites and devices after sign-in. |
-| Language and light or dark appearance | Per site in this browser, read before first paint from localStorage. |
+| Language, move notation and appearance | Per site in this browser, read before first paint from localStorage. |
 | Sound, mute and orientation | Per site in the encrypted browser snapshot. |
 
 **Automatic merge.** Each device contributes its guest activity at sign-in. An untouched device keeps your cloud settings. A changed record uploads after 650 ms of inactivity. The app checks for changes when opened, refocused or reconnected. Use the refresh icon in **My profile** to retry. Completed lessons survive concurrent edits. Error counts keep the larger value. Different continuations of one game are saved separately.
@@ -126,7 +153,7 @@ The two Workers share one D1 database. The session determines the owner from the
 | `lesson_progress` | Position and time per lesson |
 | `training_stats` | Error count and completion time per lesson |
 | `book_progress` | Reading position and completion per score |
-| `games` | One row per game including moves, variant, seat and result |
+| `games` | One row per game with moves, variant, seat, result and optional Xiangqi starting FEN |
 
 `GET /api/account` checks the current revision. A first sign-in initializes the player via `POST /api/save`. `GET /api/save?since=42` returns up to 20 records newer than revision 42, ordered by revision. Each page advances the cursor. A move uploads just the changed game, including its move list. `PATCH /api/save` carries up to 20 changed records and 128 KiB per batch. A guarded D1 batch commits all changes and advances the cursor. On a stale revision the app pulls changes, merges and retries. The former 256 KiB whole-save limit is gone.
 
@@ -172,6 +199,8 @@ Check the target account, routes and shared D1 database. Run `npx wrangler deplo
 | Authorization | Code + PKCE S256, scopes `openid profile`, no client secret |
 
 The Worker reads authorization, token, JWKS and UserInfo endpoints from the issuer’s `/.well-known/openid-configuration`. Only the configured production HTTPS host accepts sign-in. Migration `0003_oidc_transactions.sql` stores single-use requests for ten minutes, scoped to browser, client and state. The callback checks the issuer and validates the ID token’s ES256 signature, issuer, audience, timestamps, nonce and applicable authorized party. Accounts use `(iss, sub)`. UserInfo must return the same subject.
+
+For installations already on migration `0006`, apply `0007_record_fen.sql` **once** to the shared database. It adds a nullable `games.start_fen` column. Existing games keep their standard starting positions. Deploy Chess Sprout 0.4.1 or later first, followed by Xiangqi Sprout 0.5.0 or later. Both sites validate the entire shared change feed. Reopen older browser tabs and installed apps to load the new validators.
 
 For an existing pre-release installation, apply `0005_incremental_sync.sql` once on the shared database before deploying either new Worker. Deploy both Workers, then apply `0006_retire_snapshots.sql` once. This is a deliberate reset of old test saves. Sessions, OIDC transactions and the separate account service remain intact. The current client removes pre-release plaintext caches on launch. For a fresh database, apply all migrations in order.
 

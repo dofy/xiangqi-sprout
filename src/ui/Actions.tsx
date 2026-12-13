@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { CircleAlert, Link2, X } from 'lucide-react'
 import { tr } from '../language'
 
-function ActionDialog({
+export function ActionDialog({
   title,
   close,
   children,

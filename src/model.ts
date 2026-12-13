@@ -1,7 +1,9 @@
+import { XGame } from './xgame.ts'
 import { avatars, avatarColors } from './avatars.ts'
 
 export type Match = {
   record?: boolean
+  fen?: string
   x?: boolean
   room?: boolean
   roomPlayer?: string
@@ -65,6 +67,19 @@ export function validProgress(k: string, p: Progress) {
       : p.ply === undefined)
   )
 }
+// Only imported Xiangqi records can override the initial position.
+function validStart(g: Match) {
+  if (g.fen === undefined) return true
+  if (g.x !== true || g.record !== true || typeof g.fen !== 'string' || g.fen.length > 128) return false
+  try {
+    const start = new XGame(g.fen)
+    if (start.fen() !== g.fen || start.turn() !== g.side || g.moves.length > 500) return false
+    for (const move of g.moves) start.move(move)
+    return true
+  } catch {
+    return false
+  }
+}
 export function validGame(g: Match) {
   return (
     !!g &&
@@ -80,7 +95,8 @@ export function validGame(g: Match) {
     integer(g.level, 4) &&
     (g.side === 'b' || g.side === 'w') &&
     typeof g.resigned === 'boolean' &&
-    moves(g.moves, 3000)
+    moves(g.moves, 3000) &&
+    validStart(g)
   )
 }
 export function validSettings(v: Pick<Save, 'board' | 'pieces' | 'edited'>) {
@@ -130,8 +146,13 @@ export function merge(local: Save, remote: Save): Save {
       continue
     }
     const a = games[index]
-    const branches = a.moves.slice(0, g.moves.length).some((m, i) => g.moves[i] !== m)
-    if (branches && !games.some((b) => b.start === g.start && b.moves.join(' ') === g.moves.join(' '))) {
+    const branches = a.fen !== g.fen || a.moves.slice(0, g.moves.length).some((m, i) => g.moves[i] !== m)
+    if (
+      branches &&
+      !games.some(
+        (b) => b.start === g.start && b.fen === g.fen && b.moves.join(' ') === g.moves.join(' '),
+      )
+    ) {
       // Preserve both continuations of a shared game played offline.
       games.push({ ...g, id: uid() })
     } else if (!branches && g.time > a.time) games[index] = g
