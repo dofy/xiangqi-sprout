@@ -10,6 +10,12 @@
   --sub: #687e81;
   --line: #e0eae6;
   --shadow: 0 4px 0 #e6efeb;
+  --button-face: #d6f1e9;
+  --button-ink: #154f47;
+  --button-edge: #598e81;
+  --button-base: #9ecdc0;
+  --button-hover: #bae8db;
+  --button-soft: #e5f3ee;
   font-synthesis: weight;
 }
 body {
@@ -158,15 +164,10 @@ nav a.active {
   gap: 7px;
 }
 .actions > button:not(.profile) {
-  background: #f4f8f6;
-  color: #39575b;
-  border: 1px solid #e5eeea;
+  border: 1px solid;
   border-radius: 50%;
   width: 40px;
   height: 40px;
-}
-.actions > button:not(.profile):hover {
-  background: #e0f6eb;
 }
 .profile {
   padding: 3px 7px;
@@ -211,14 +212,33 @@ nav a.active {
   background: #119a69;
 }
 .secondary {
-  background: #fff;
-  border: 1.5px solid #d6e6e0;
-  box-shadow: 0 3px #d8e8e1;
-  color: #395761;
+  border: 1.5px solid;
+  box-shadow: 0 3px var(--button-base);
 }
-.secondary:not(:disabled):hover {
-  background: #fbfffc;
-  border-color: #9bcdb6;
+.secondary,
+.actions > button:not(.profile) {
+  background: var(--button-face);
+  color: var(--button-ink);
+  border-color: var(--button-edge);
+}
+.tools > button,
+.crumb > button,
+.coach > button.link {
+  background: var(--button-soft);
+  color: var(--button-ink);
+}
+:root
+  :is(
+    .secondary,
+    .actions > button:not(.profile),
+    .tools > button,
+    .crumb > button,
+    .coach > button.link
+  ):not(:disabled):hover {
+  background: var(--button-hover);
+}
+.secondary:not(:disabled):active {
+  box-shadow: 0 1px var(--button-base);
 }
 .hero {
   position: relative;
@@ -278,11 +298,6 @@ nav a.active {
 .heroText .row {
   gap: 16px;
   margin-top: 28px;
-}
-.hero .secondary {
-  border-color: #b3dfcb;
-  box-shadow: 0 4px #b7dfd0;
-  color: #24765f;
 }
 .sectionTitle {
   margin: 36px 0 20px;
@@ -842,6 +857,9 @@ input:not([type='checkbox'], [type='range'], [type='file'], [type='radio']) {
   justify-content: space-between;
   margin: 24px 0 6px;
   gap: 10px;
+}
+.navfoot + .link {
+  margin-top: 14px;
 }
 .link {
   font-size: 14px;

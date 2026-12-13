@@ -5,6 +5,9 @@
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
+:root[data-color='light'] :is(.hero, .intro) {
+  --button-face: #fff;
+}
 :root[data-color='dark'] {
   --primary: #70e5bd;
   --sub: #abc5c1;
@@ -12,10 +15,16 @@
   --shadow: 0 4px 0 #0a1616;
   --surface: #192e2d;
   --control: #203b39;
+  --button-face: #325e56;
+  --button-ink: #edfff8;
+  --button-edge: #639688;
+  --button-base: #0c201d;
+  --button-hover: #406f65;
+  --button-soft: #24463f;
   color: #edf7f3;
   background: #10221e;
 }
-:root[data-color='dark'] :is(header, .panel, dialog, .view > button, .toggle, .secondary) {
+:root[data-color='dark'] :is(header, .panel, dialog, .view > button, .toggle) {
   background: var(--surface);
   border-color: var(--line);
   color: inherit;
@@ -25,7 +34,6 @@
 }
 :root[data-color='dark']
   :is(
-    .actions > button:not(.profile),
     input:not([type='checkbox'], [type='range'], [type='file'], [type='radio']),
     .import textarea,
     .history > span,
@@ -37,10 +45,8 @@
   border-color: #40625c;
   color: inherit;
 }
-:root[data-color='dark'] :is(.secondary, .hero) {
-  box-shadow: var(--shadow);
-}
 :root[data-color='dark'] .hero {
+  box-shadow: var(--shadow);
   background: linear-gradient(105deg, #143a32 15%, #25504a 39%, #2c666e 88%);
 }
 :root[data-color='dark'] .hero:before {
