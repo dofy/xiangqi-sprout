@@ -1370,15 +1370,22 @@ input {
   height: 17px;
 }
 .xb {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  border: 6px solid;
-  aspect-ratio: 9/10;
+  border: clamp(4px, 1.2vw, 6px) solid;
   border-radius: 17px;
   container-type: inline-size;
   box-shadow: 0 4px #70472d;
+  user-select: none;
+}
+.xgrid {
+  /* Keep the coordinate gutters and frame outside the SVG's 9 × 10 grid. */
+  --axis: max(19px, 5.25cqw);
+  margin: var(--axis) 1.65cqw;
+  position: relative;
   isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  aspect-ratio: 9 / 10;
 }
 .xlines {
   position: absolute;
@@ -1389,8 +1396,17 @@ input {
 }
 .xb button {
   padding: 0;
+  min-width: 0;
+  min-height: 0;
   position: relative;
   border-radius: 50%;
+  touch-action: manipulation;
+}
+.xb button:not(:disabled):active {
+  transform: none;
+}
+.xb button:focus-visible {
+  outline-offset: -2px;
 }
 .xb button:disabled {
   opacity: 1;
@@ -1401,7 +1417,7 @@ input {
   display: grid;
   place-items: center;
   font-family: 'Kaiti SC', KaiTi, serif;
-  font-size: 6.3cqw;
+  font-size: 6cqw;
   font-weight: 800;
   color: #bb3f22;
   line-height: 1;
@@ -1433,43 +1449,51 @@ input {
 .xb .recent {
   background: #18a77344;
 }
-.xb .focus {
+.xb button.focus,
+.xb button.focus:hover {
   background: #ffba14;
-  box-shadow: 0 0 0 4px #f9b00e;
+  box-shadow: 0 0 0 0.45cqw #f9b00e;
 }
-.xb .can:empty:after,
 .xb .can:after {
   content: '';
   position: absolute;
-  width: 25%;
-  height: 25%;
-  background: #339865;
+  box-sizing: border-box;
+  width: 28%;
+  aspect-ratio: 1;
+  background: #25825b;
   border-radius: 50%;
+  pointer-events: none;
 }
 .xb .can:has(.disc):after {
-  width: 94%;
-  height: 94%;
-  border: 4px solid #e48826;
+  width: 100%;
+  border: max(2px, 0.68cqw) solid #e48826;
   background: none;
 }
-.xb .incheck {
+.xb button.incheck,
+.xb button.incheck:hover {
   background: #e63228;
 }
-.xb .rank,
-.xb .file {
-  font-size: 1.9cqw;
-  color: #4f3829;
+.xfile {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  font:
+    700 max(12px, 2.95cqw)/1 system-ui,
+    sans-serif;
+  color: #243943;
+  pointer-events: none;
 }
-.xb .rank {
-  left: -3%;
-  top: 0;
+.xfile.red {
+  color: #a6341d;
 }
-.xb .file {
-  bottom: 0;
-  right: 0;
+.xfile.top {
+  top: calc(var(--axis) / -2);
+}
+.xfile.bottom {
+  top: calc(100% + var(--axis) / 2);
 }
 .playfield:has(.xb) {
-  max-width: max(400px, calc((100svh - 260px) * 0.9));
+  max-width: max(390px, calc((100svh - 260px) * 0.84));
 }
 @media (max-width: 1120px) {
   .profile b {
@@ -1532,16 +1556,6 @@ select {
   border-radius: 12px;
   font: inherit;
   color: inherit;
-}
-.xb .file,
-.xb .rank {
-  font-size: 2.25cqw;
-}
-.xb .rank {
-  left: 0;
-}
-.xb .file {
-  right: 2%;
 }
 .xsample .disc {
   width: 36px;

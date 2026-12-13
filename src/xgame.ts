@@ -17,35 +17,75 @@ export function xMoves(pos: Xiangqi) {
   for (const [from, set] of pos.allDests()) for (const to of set) out.push({ from, to })
   return out
 }
+// Internal files run left to right as Red sees them. Each side counts from its own right.
+const chinese = '零一二三四五六七八九'
+export function fileLabel(file: number, red: boolean) {
+  return red ? chinese[9 - file] : String(file + 1)
+}
+
+// Describe an intersection in words without inventing a rank coordinate.
+export function pointName(square: string) {
+  const n = parseSquare(square)!
+  const row = Math.floor(n / 9),
+    red = row < 5
+  const distance = red ? row : 9 - row
+  const side = red ? '红方' : '黑方'
+  if (n % 9 === 4 && distance === 1) return side + '九宫的中心'
+  const file = side + fileLabel(n % 9, red) + '路'
+  if (distance === 0) return file + '的底线交叉点'
+  if (distance === 4) return file + '与河沿的交点'
+  return file + '从底线向前' + chinese[distance] + '步的位置'
+}
+
+function pieceName(pos: Xiangqi, from: number) {
+  const { color, role } = pos.board.get(from)!
+  const red = color === 'red'
+  const mark =
+    role === 'horse' ? '马' : role === 'chariot' ? '车' : role === 'cannon' ? '炮' : chars[role][+!red]
+  const normal = mark + fileLabel(from % 9, red)
+  // Advisors and elephants on the same file are distinguished by advancing or retreating.
+  if (role === 'advisor' || role === 'elephant' || role === 'king') return normal
+  const group = [...pos.board.pieces(color, role)]
+  const onFile = group.filter((s) => s % 9 === from % 9).sort((a, b) => (red ? b - a : a - b))
+  if (onFile.length < 2) return normal
+  if (role === 'pawn' && group.length >= 4) {
+    // Only stacked pawns are numbered, right file first, then front to back.
+    const stacked = group.filter((s) => group.some((t) => t !== s && t % 9 === s % 9))
+    if (stacked.length >= 4) {
+      stacked.sort((a, b) => (red ? 1 : -1) * ((b % 9) - (a % 9) || b - a))
+      return chinese[stacked.indexOf(from) + 1] + mark
+    }
+  }
+  return (onFile.length === 2 ? '前后' : '前中后')[onFile.indexOf(from)] + mark
+}
+
 export function notation(pos: Xiangqi, move: Move) {
-  const piece = pos.board.get(move.from)!
-  const red = piece.color === 'red'
-  const digits = red ? '九八七六五四三二一' : '１２３４５６７８９'
+  const red = pos.board.get(move.from)!.color === 'red'
   const dif = Math.floor(move.to / 9) - Math.floor(move.from / 9)
-  const pieces = [...pos.board]
-    .filter(([s, p]) => p.color === piece.color && p.role === piece.role && s % 9 === move.from % 9)
-    .sort(([a], [b]) => (red ? b - a : a - b))
-  const mark = chars[piece.role][+!red]
-  const who =
-    pieces.length === 1
-      ? mark + digits[move.from % 9]
-      : (pieces.length === 2 ? '前后' : pieces.length === 3 ? '前中后' : '一二三四五')[
-          pieces.findIndex(([s]) => s === move.from)
-        ] + mark
-  return (
-    who +
-    (!dif ? '平' : dif * (red ? 1 : -1) > 0 ? '进' : '退') +
-    (move.to % 9 === move.from % 9
-      ? (red ? '零一二三四五六七八九' : '０１２３４５６７８９')[Math.abs(dif)]
-      : digits[move.to % 9])
-  )
+  const action = !dif ? '平' : dif * (red ? 1 : -1) > 0 ? '进' : '退'
+  const dest =
+    move.to % 9 === move.from % 9
+      ? red
+        ? chinese[Math.abs(dif)]
+        : String(Math.abs(dif))
+      : fileLabel(move.to % 9, red)
+  return pieceName(pos, move.from) + action + dest
+}
+
+export function scoreText(labels: string[]) {
+  const rows: string[] = []
+  for (let i = 0; i < labels.length; i += 2)
+    rows.push(i / 2 + 1 + '. ' + labels.slice(i, i + 2).join('　'))
+  return rows.join('\n')
 }
 export class XGame {
   pos: Xiangqi
+  private readonly initial: Xiangqi
   line: string[] = []
   seen = new Map<string, number>()
   constructor(fen = INITIAL_FEN) {
-    this.pos = Xiangqi.fromSetup(parseFen(fen).unwrap()).unwrap()
+    this.initial = Xiangqi.fromSetup(parseFen(fen).unwrap()).unwrap()
+    this.pos = this.initial.clone()
     this.record()
   }
   key() {
@@ -84,8 +124,11 @@ export class XGame {
   history() {
     return this.line
   }
+  describe(s: string) {
+    return notation(this.pos, parseUci(s)!)
+  }
   labels() {
-    const p = Xiangqi.default()
+    const p = this.initial.clone()
     return this.line.map((s) => {
       const m = parseUci(s)!
       const n = notation(p, m)

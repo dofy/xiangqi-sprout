@@ -178,7 +178,10 @@ export function Friend({ id }: { id: string }) {
           {text && <small>{text}</small>}
           <div className="history scroll">
             {line.map((m, i) => (
-              <span key={i}>{m}</span>
+              <span key={i}>
+                {xiang && i % 2 === 0 ? i / 2 + 1 + '. ' : ''}
+                {m}
+              </span>
             ))}
           </div>
           <div className="row spread">

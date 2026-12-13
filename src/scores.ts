@@ -125,10 +125,15 @@ export function readScore(text: string, x: boolean) {
     return line
   }
   const g = new XGame()
-  const s = normalize(text.replace(/\d+[.、]/g, '')).replace(/[\s,，。]+/g, '')
+  const body = text
+    .normalize('NFKC')
+    .replace(/^(?:红方|黑方|结果)[ \t:：]+.*$/gm, '')
+    .replace(/(^|[\s,。、])\d+[.、]/g, ' ')
+  const s = normalize(body).replace(/[\s,，。、]+/g, '')
   let cursor = 0
   while (cursor < s.length) {
     const chunk = s.slice(cursor)
+    // Keep older board exports readable without exposing their internal coordinates.
     const coord = chunk.match(/^[a-i](?:10|[1-9])[a-i](?:10|[1-9])/)?.[0]
     const candidates = xMoves(g.pos).filter((m) => normalize(notation(g.pos, m)) === chunk.slice(0, 4))
     if (!coord && candidates.length !== 1) throw Error('请检查第 ' + (1 + g.line.length) + ' 手')

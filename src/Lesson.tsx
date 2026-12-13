@@ -1,6 +1,5 @@
 import { xiang } from './variant.ts'
-import { XGame, chars, notation } from './xgame'
-import { parseUci } from 'elephantops/util'
+import { XGame, chars, pointName } from './xgame'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -52,7 +51,7 @@ export function LessonView({ l }: { l: Lesson }) {
   const [free, setFree] = useState(false)
   const vol = muted ? 0 : volume
   const game = replay(l.fen, l.quiz || l.targets ? [] : line)
-  const describe = (m: string) => (game instanceof XGame ? notation(game.pos, parseUci(m)!) : m)
+  const describe = (m: string) => (game instanceof XGame ? game.describe(m) : m)
   const black = (l.side || l.fen.split(' ')[1]) === 'b'
   const [flip, setFlip] = useState(black !== reverse)
   const total = l.targets?.length || l.mate?.depth || Math.ceil(l.line.length / 2) || 1
@@ -135,7 +134,8 @@ export function LessonView({ l }: { l: Lesson }) {
     advance(s)
   }
   const next = lessons[idx + 1]
-  const history = game instanceof XGame && l.notes ? game.labels() : game.history()
+  const history = game instanceof XGame ? game.labels() : game.history()
+  const point = (sq: string) => (xiang ? pointName(sq) : sq)
   const last = history.at(-1)
   return (
     <main className="wrap">
@@ -163,16 +163,20 @@ export function LessonView({ l }: { l: Lesson }) {
             disabled={finished || !!l.quiz}
             highlight={highlights}
             onSquare={
-              l.targets
+              target
                 ? (sq) =>
-                    sq === target ? advance(sq) : bad('这里是 ' + sq + '，再找找 ' + target + '。')
+                    sq === target
+                      ? advance(sq)
+                      : bad('这里是' + point(sq) + '，再找找' + point(target) + '。')
                 : undefined
             }
             onMove={move}
             onInvalid={() =>
               bad(
                 game.isCheck()
-                  ? '你的王正在被将军，必须先解除威胁。'
+                  ? xiang
+                    ? '你正被将军，必须先应将。'
+                    : '你的王正在被将军，必须先解除威胁。'
                   : '这里不能落子。点棋子后，圆点和圆环表示合法位置。',
               )
             }
@@ -257,18 +261,15 @@ export function LessonView({ l }: { l: Lesson }) {
                   )}
                   <b>
                     {target
-                      ? '请点选 ' + target + ' 格'
+                      ? xiang
+                        ? '请点选' + point(target)
+                        : '请点选 ' + target + ' 格'
                       : guide && mv
                         ? '第 ' +
                           (step + 1) +
                           ' 步　' +
                           describe(mv.san) +
-                          '　' +
-                          label +
-                          ' ' +
-                          mv.from +
-                          ' → ' +
-                          mv.to
+                          (xiang ? '' : '　' + label + ' ' + mv.from + ' → ' + mv.to)
                         : l.mate
                           ? '还剩 ' + (total - step) + ' 步，轮到你走'
                           : free
@@ -302,14 +303,20 @@ export function LessonView({ l }: { l: Lesson }) {
                       ? '试试用' +
                         label +
                         '来' +
-                        (mv.san.endsWith('#')
-                          ? '完成将死。'
-                          : mv.san.endsWith('+')
-                            ? '将军。'
-                            : '限制对手。')
+                        (xiang
+                          ? step + 1 === total
+                            ? '完成将死。'
+                            : '将军。'
+                          : mv.san.endsWith('#')
+                            ? '完成将死。'
+                            : mv.san.endsWith('+')
+                              ? '将军。'
+                              : '限制对手。')
                       : note || l.hint
                     : mv
-                      ? label + ' ' + mv.from + ' → ' + mv.to + ' (' + mv.san + ')'
+                      ? xiang
+                        ? '试着走「' + describe(mv.san) + '」。'
+                        : label + ' ' + mv.from + ' → ' + mv.to + ' (' + mv.san + ')'
                       : l.hint}
                   {level === 1 && !l.quiz && (
                     <button className="link" onClick={() => setLevel(2)}>

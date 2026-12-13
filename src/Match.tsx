@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react'
 import { xiang } from './variant.ts'
-import { XGame } from './xgame'
+import { XGame, scoreText } from './xgame'
 import { startFen as DEFAULT_POSITION } from './course'
 import { Board, Toolbar, color, sound } from './Board'
 import { download, edit, useStore } from './store'
@@ -41,13 +41,12 @@ function verdict(g: ReturnType<typeof replay>, m: Match) {
 }
 export function exportPGN(m: Match, name: string) {
   const g = replay(DEFAULT_POSITION, m.moves)
-  if (g instanceof XGame)
-    return download(
-      'xiangqi-' + m.start + '.txt',
-      [name + ' · ' + color(m.side) + '方', g.labels().join(' '), m.moves.join(' '), verdict(g, m)].join(
-        '\n',
-      ),
-    )
+  if (g instanceof XGame) {
+    const player = color(m.side) + '方　' + name.replace(/[\r\n]/g, ' ')
+    const result = verdict(g, m)
+    const text = [player, scoreText(g.labels()), result && '结果　' + result].filter(Boolean).join('\n')
+    return download('xiangqi-' + m.start + '.txt', text)
+  }
   const white = m.side === 'w'
   const res = m.winner
     ? m.winner === 'draw'
@@ -271,7 +270,7 @@ export function Game({ m }: { m: Match }) {
         if (!move) return fail(true)
         if (asking) {
           hint([move.from, move.to])
-          message('推荐走法　' + move.san)
+          message('推荐走法　' + (game instanceof XGame ? game.describe(move.san) : move.san))
           ask(false)
         } else timer = window.setTimeout(() => play(move.san), Math.max(0, 480 - (Date.now() - start)))
       },
@@ -319,7 +318,13 @@ export function Game({ m }: { m: Match }) {
             disabled={!ready}
             highlight={tip}
             onMove={play}
-            onInvalid={() => message('走法不合法，请检查落点或王是否安全。')}
+            onInvalid={() =>
+              message(
+                xiang
+                  ? '这步不能走，请检查落点和将帅是否安全。'
+                  : '走法不合法，请检查落点或王是否安全。',
+              )
+            }
           />
           <Toolbar
             flip={() => flip(!flipped)}
@@ -360,7 +365,7 @@ export function Game({ m }: { m: Match }) {
             ) : asking ? (
               '正在计算提示…'
             ) : (
-              msg || (game.history().at(-1) && '上一步　' + game.history().at(-1))
+              msg || (index > 0 && '上一步　' + labels[index - 1])
             )}
           </div>
           <div

@@ -108,14 +108,14 @@ export function Book({ id }: { id?: string }) {
             <small>
               从标准初始局面开始，只导入主线，最多 500 手。
               {xiang
-                ? '使用四字记谱，支持简繁体和本网站坐标。请去掉注释与结果。'
+                ? '使用中文纵线记谱，红方用一至九，黑方用 1 至 9。可直接粘贴本站导出的棋谱。外部棋谱请去掉评注与分支。'
                 : '可粘贴 PGN 或英文代数记谱。'}
             </small>
             <textarea
               aria-label="棋谱内容"
               maxLength={32000}
               placeholder={
-                xiang ? '炮二平五 马８进７ 马二进三 马２进３' : '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5'
+                xiang ? '1. 炮二平五 马8进7  2. 马二进三 马2进3' : '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5'
               }
               value={text}
               onChange={(e) => type(e.target.value)}
