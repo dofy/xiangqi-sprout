@@ -1,3 +1,5 @@
+import { moveEffect } from './effects'
+import { sound } from './audio'
 import { ConfirmButton } from './ui/Actions'
 import { useNotice } from './useNotice'
 import { tr } from './language.ts'
@@ -21,7 +23,7 @@ import { XGame } from './xgame'
 import { currentNotation } from './notation'
 import { ScoreExport } from './ScoreControls'
 import { startFen as DEFAULT_POSITION } from './course'
-import { Board, Toolbar, color, sound } from './Board'
+import { Board, Toolbar, color } from './Board'
 import { download, edit, useStore } from './store'
 import { uid, type Match } from './model'
 import { replay } from './course'
@@ -280,7 +282,7 @@ export function Matches() {
   )
 }
 export function Game({ m }: { m: Match }) {
-  const { profile, muted, volume, reverse } = useStore(),
+  const { profile, reverse } = useStore(),
     d = profile.data
   const [flipped, flip] = useState((m.side === 'b') !== reverse)
   const [at, seek] = useState<number | null>(null)
@@ -299,9 +301,8 @@ export function Game({ m }: { m: Match }) {
   const live = at === null
   const ai = game.turn() !== m.side
   const ready = !ai && !result && live
-  const vol = muted ? 0 : volume
-  const latest = useRef({ d, vol })
-  latest.current = { d, vol }
+  const latest = useRef({ d })
+  latest.current = { d }
   function save(moves: string[], resigned = false) {
     const games = latest.current.d.games.map((old) =>
       old.id === m.id ? { ...old, moves, time: Date.now(), resigned } : old,
@@ -313,8 +314,9 @@ export function Game({ m }: { m: Match }) {
     fail(false)
   }
   function play(san: string) {
-    save([...m.moves, san])
-    sound(latest.current.vol)
+    const moves = [...m.moves, san]
+    sound(moveEffect(game, san, m.side, replay(DEFAULT_POSITION, moves)))
+    save(moves)
   }
   const key = m.moves.join(' ')
   useEffect(() => {
@@ -352,6 +354,7 @@ export function Game({ m }: { m: Match }) {
     }
   }, [key, live, result, ai, asking, failure])
   function review(to: number) {
+    if (to !== index) sound(to < index ? 'undo' : 'move')
     seek(to >= m.moves.length ? null : Math.max(0, to))
     ask(false)
     hint([])
@@ -388,7 +391,8 @@ export function Game({ m }: { m: Match }) {
             disabled={!ready}
             highlight={tip}
             onMove={play}
-            onInvalid={() =>
+            onInvalid={() => {
+              sound('wrong')
               message(() =>
                 xiang
                   ? tr(
@@ -400,7 +404,7 @@ export function Game({ m }: { m: Match }) {
                       'Illegal move. Check the square and your king’s safety.',
                     ),
               )
-            }
+            }}
           />
           <Toolbar
             flip={() => flip(!flipped)}
@@ -507,6 +511,7 @@ export function Game({ m }: { m: Match }) {
                 label={tr('认输', 'Resign')}
                 message={tr('确认认输并结束这盘棋？', 'Resign and end this game?')}
                 onConfirm={() => {
+                  sound('loss')
                   save(m.moves, true)
                 }}
               >

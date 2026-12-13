@@ -36,7 +36,7 @@ import {
 } from 'lucide-react'
 import { HeroArt, Sticker, colors } from './Art'
 import { init, useStore, setState } from './store'
-import { sound } from './Board'
+import { sound, listenForAudio } from './audio'
 import { lessons, chapters, chapterOf, type Lesson } from './course'
 import { LessonView, open } from './Lesson'
 import { Avatar, Settings } from './Settings'
@@ -55,6 +55,7 @@ const theme = (i: number) => ({ '--accent': colors[i] }) as CSSProperties
 const tabName = () => location.hash.slice(1).split('/')[0]
 const route = () => location.hash.slice(1) || 'home'
 function App() {
+  useEffect(listenForAudio, [])
   const [, refresh] = useState(0)
   useEffect(() => {
     const update = () => {
@@ -121,8 +122,8 @@ function App() {
               title={muted ? tr('开启音效', 'Sound on') : tr('关闭音效', 'Sound off')}
               aria-label={muted ? tr('开启音效', 'Sound on') : tr('关闭音效', 'Sound off')}
               onClick={() => {
-                if (muted) sound(volume || 0.65)
                 setState({ muted: !muted, volume: volume || 0.65 })
+                if (muted) sound('select')
               }}
             >
               {muted ? <VolumeX /> : <Volume2 />}

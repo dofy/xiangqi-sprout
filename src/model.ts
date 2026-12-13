@@ -1,3 +1,4 @@
+import { chessPosition } from './chessPosition.ts'
 import { XGame } from './xgame.ts'
 import { avatars, avatarColors } from './avatars.ts'
 
@@ -67,11 +68,23 @@ export function validProgress(k: string, p: Progress) {
       : p.ply === undefined)
   )
 }
-// Only imported Xiangqi records can override the initial position.
+// Only imported records can override the initial position.
 function validStart(g: Match) {
   if (g.fen === undefined) return true
-  if (g.x !== true || g.record !== true || typeof g.fen !== 'string' || g.fen.length > 128) return false
+  if (g.record !== true || typeof g.fen !== 'string' || g.fen.length > 128) return false
   try {
+    if (!g.x) {
+      const start = chessPosition(g.fen)
+      if (
+        start.fen({ forceEnpassantSquare: true }) !== g.fen ||
+        start.turn() !== g.side ||
+        g.moves.length > 500
+      )
+        return false
+      for (const move of g.moves)
+        if (move === '--' || start.move(move, { strict: true }).san !== move) return false
+      return true
+    }
     const start = new XGame(g.fen)
     if (start.fen() !== g.fen || start.turn() !== g.side || g.moves.length > 500) return false
     for (const move of g.moves) start.move(move)

@@ -177,3 +177,29 @@ test('shared saves preserve a black-to-move Xiangqi endgame, even with no record
   assert.equal(await push(sql, 'a', 1, [{ kind: 'game', value: next }]), 2)
   assert.deepEqual((await pull(sql, 'a', 1)).changes, [{ kind: 'game', value: next }])
 })
+
+test('both readers sync Chess FEN, black-first lines and separate unfinished positions', async (t) => {
+  const { validGame } = await import('../src/model.ts')
+  const { db, binding } = database()
+  t.after(() => db.close())
+  db.exec("INSERT INTO player_profiles VALUES('a','Player',0)")
+  const fen = '7k/8/8/8/8/8/4K3/6R1 b - - 0 17'
+  const diagram: Match = { ...game(), record: true, fen, side: 'b', moves: [] }
+  const line: Match = { ...diagram, id: uid(), moves: ['Kh7', 'Kf3'] }
+  for (const bad of [
+    { side: 'w' },
+    { moves: ['e4'] },
+    { moves: ['--'] },
+    { x: true },
+    { room: true },
+    { record: false },
+  ]) {
+    assert.equal(validGame({ ...line, ...bad } as Match), false)
+  }
+  const changes: Change[] = [diagram, line].map((value) => ({ kind: 'game', value }))
+  assert.ok(validGame(diagram) && validGame(line))
+  assert.equal(await push(binding as never, 'a', 0, changes), 2)
+  const page = await pull(binding as never, 'a', 0)
+  assert.deepEqual(page.changes, changes)
+  assert.equal(applyPage(fresh('Player'), page.changes, page.rev).data.games.length, 2)
+})

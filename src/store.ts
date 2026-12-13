@@ -1,3 +1,4 @@
+import { setSoundLevel } from './audio.ts'
 import { openVault, type Vault } from './vault.ts'
 import { inEnglish, tr } from './language.ts'
 import { avatars, avatarColors } from './avatars.ts'
@@ -49,9 +50,11 @@ let state: State = {
   status: '',
   syncing: false,
 }
+setSoundLevel(state.volume)
 const listeners = new Set<() => void>()
 function patch(change: Partial<State>) {
   state = { ...state, ...change }
+  if ('muted' in change || 'volume' in change) setSoundLevel(state.muted ? 0 : state.volume)
   listeners.forEach((fn) => fn())
 }
 export function useStore() {

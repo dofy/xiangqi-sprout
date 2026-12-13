@@ -1,3 +1,5 @@
+import { moveEffect } from './effects'
+import { sound } from './audio'
 import { ShareButton } from './ui/Actions'
 import { useNotice } from './useNotice'
 import { tr, inEnglish } from './language.ts'
@@ -19,7 +21,7 @@ import {
   ExternalLink,
   BookOpenCheck,
 } from 'lucide-react'
-import { Board, Toolbar, color, sound, names } from './Board'
+import { Board, Toolbar, color, names } from './Board'
 import { chapterOf, chapters, choices, lessons, replay, type Lesson } from './course'
 import { edit, useStore } from './store'
 import type { Progress } from './model'
@@ -40,7 +42,7 @@ export function open(l: Lesson, study: Record<string, Progress>) {
   location.hash = 'lesson/' + l.id
 }
 export function LessonView({ l }: { l: Lesson }) {
-  const { profile, reverse, muted, volume } = useStore(),
+  const { profile, reverse } = useStore(),
     data = profile.data
   const ci = chapterOf(l),
     c = chapters[ci],
@@ -54,7 +56,6 @@ export function LessonView({ l }: { l: Lesson }) {
   const [level, setLevel] = useState(0)
   const [showOriginal, setShowOriginal] = useState(false)
   const [free, setFree] = useState(false)
-  const vol = muted ? 0 : volume
   const game = replay(l.fen, l.quiz || l.targets ? [] : line)
   const describe = (m: string) => (game instanceof XGame ? game.describe(m) : m)
   const black = (l.side || l.fen.split(' ')[1]) === 'b'
@@ -106,7 +107,7 @@ export function LessonView({ l }: { l: Lesson }) {
   function bad(text: () => string) {
     message(text)
     update(line, false, true)
-    sound(vol, 'wrong')
+    sound('wrong')
   }
   function reset(next = first) {
     update(next)
@@ -125,7 +126,7 @@ export function LessonView({ l }: { l: Lesson }) {
     message()
     setLevel(0)
     setWrong(-1)
-    sound(vol, final ? 'win' : 'move')
+    sound(final ? 'win' : l.quiz || l.targets ? 'move' : moveEffect(game, s))
   }
   function move(s: string) {
     if (!suggested.includes(s)) {
@@ -456,7 +457,13 @@ export function LessonView({ l }: { l: Lesson }) {
             <Share2 />
           </ShareButton>
           <div className="row navfoot">
-            <button className="secondary" onClick={() => reset()}>
+            <button
+              className="secondary"
+              onClick={() => {
+                sound('undo')
+                reset()
+              }}
+            >
               <RotateCcw />
               {tr('重来', 'Restart')}
             </button>

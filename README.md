@@ -102,6 +102,8 @@ Pieces sharing a file use front and rear from the mover’s perspective. Advisor
 
 ## Play and save
 
+**Sound.** Selection, moves, captures, checks, hints, undo and results have different sounds. Friend games play the result for your seat, including resignation. Use the speaker button to mute or the palette button to adjust the volume. Each browser remembers its setting. Sounds are synthesized on the device and work offline after the first interaction.
+
 **Computer.** Choose a side and one of five levels. Starter occasionally plays a random move. Each game saves separately and supports hints, undo, replay and resignation. [elephantops](https://github.com/lucaferranti/elephantops) checks moves. A separate Web Worker runs a heuristic search. The levels are practice settings without Elo ratings. A stalemated player loses. Threefold repetition or 100 consecutive half-moves without a capture end in a draw. Tournament rulings for perpetual checks and chases are outside the current ruleset. Text exports list Red and Black by turn with your player name and the result when known.
 
 **Play a friend.** Start a game in Play. Choose **Copy invite** and send the link privately to your opponent. The host moves first. The first other player to open the invitation takes the second seat. Games are untimed, without takebacks.
@@ -153,7 +155,7 @@ The two Workers share one D1 database. The session determines the owner from the
 | `lesson_progress` | Position and time per lesson |
 | `training_stats` | Error count and completion time per lesson |
 | `book_progress` | Reading position and completion per score |
-| `games` | One row per game with moves, variant, seat, result and optional Xiangqi starting FEN |
+| `games` | One row per game with moves, variant, seat, result and optional starting FEN for either variant |
 
 `GET /api/account` checks the current revision. A first sign-in initializes the player via `POST /api/save`. `GET /api/save?since=42` returns up to 20 records newer than revision 42, ordered by revision. Each page advances the cursor. A move uploads just the changed game, including its move list. `PATCH /api/save` carries up to 20 changed records and 128 KiB per batch. A guarded D1 batch commits all changes and advances the cursor. On a stale revision the app pulls changes, merges and retries. The former 256 KiB whole-save limit is gone.
 
@@ -200,7 +202,7 @@ Check the target account, routes and shared D1 database. Run `npx wrangler deplo
 
 The Worker reads authorization, token, JWKS and UserInfo endpoints from the issuer’s `/.well-known/openid-configuration`. Only the configured production HTTPS host accepts sign-in. Migration `0003_oidc_transactions.sql` stores single-use requests for ten minutes, scoped to browser, client and state. The callback checks the issuer and validates the ID token’s ES256 signature, issuer, audience, timestamps, nonce and applicable authorized party. Accounts use `(iss, sub)`. UserInfo must return the same subject.
 
-For installations already on migration `0006`, apply `0007_record_fen.sql` **once** to the shared database. It adds a nullable `games.start_fen` column. Existing games keep their standard starting positions. Deploy Chess Sprout 0.4.1 or later first, followed by Xiangqi Sprout 0.5.0 or later. Both sites validate the entire shared change feed. Reopen older browser tabs and installed apps to load the new validators.
+For installations already on migration `0006`, apply `0007_record_fen.sql` **once** to the shared database. It adds a nullable `games.start_fen` column. Existing games keep their standard starting positions. Deploy Chess Sprout 0.4.1 or later first, followed by Xiangqi Sprout 0.5.0 or later. Both sites validate the entire shared change feed. Reopen older browser tabs and installed apps to load the new validators. For Chess FEN support, deploy Xiangqi Sprout 0.5.1 or later before Chess Sprout 0.5.0 or later. Both reuse the same column.
 
 For an existing pre-release installation, apply `0005_incremental_sync.sql` once on the shared database before deploying either new Worker. Deploy both Workers, then apply `0006_retire_snapshots.sql` once. This is a deliberate reset of old test saves. Sessions, OIDC transactions and the separate account service remain intact. The current client removes pre-release plaintext caches on launch. For a fresh database, apply all migrations in order.
 

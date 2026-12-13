@@ -1,3 +1,4 @@
+import { sound } from './audio'
 import { tr } from './language.ts'
 import { useState } from 'react'
 import { XGame, chars, fileLabel, pointName } from './xgame'
@@ -96,7 +97,10 @@ export function XBoard({
       onMove(move.san)
       return
     }
-    if (game.get(s)?.color === game.pos.turn) return pick(s)
+    if (game.get(s)?.color === game.pos.turn) {
+      sound('select')
+      return pick(s)
+    }
     if (sel) onInvalid()
     pick('')
   }

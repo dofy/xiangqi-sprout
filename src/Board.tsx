@@ -1,3 +1,4 @@
+import { sound } from './audio'
 import { tr } from './language.ts'
 import { xiang } from './variant.ts'
 import { XGame } from './xgame'
@@ -24,32 +25,6 @@ export const names = () => ({
 })
 export const color = (s: string) =>
   s === 'w' ? (xiang ? tr('红', 'Red') : tr('白', 'White')) : tr('黑', 'Black')
-let audio: AudioContext | undefined
-export function sound(v: number, kind: 'move' | 'win' | 'wrong' = 'move') {
-  if (!v || !window.AudioContext) return
-  try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') void audio.resume()
-    const ctx = audio
-    const notes = kind === 'win' ? [523, 659, 784, 1046] : kind === 'wrong' ? [230, 164] : [490]
-    notes.forEach((n, i) => {
-      const o = ctx.createOscillator(),
-        g = ctx.createGain(),
-        t = ctx.currentTime + i * 0.09
-      o.type = kind === 'move' ? 'triangle' : 'sine'
-      o.frequency.setValueAtTime(n, t)
-      if (kind === 'move') o.frequency.exponentialRampToValueAtTime(160, t + 0.065)
-      g.gain.setValueAtTime(0.001, t)
-      g.gain.exponentialRampToValueAtTime(0.14 * v, t + 0.006)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'move' ? 0.09 : 0.32))
-      o.connect(g).connect(ctx.destination)
-      o.start(t)
-      o.stop(t + 0.35)
-    })
-  } catch {
-    /* Audio can be unavailable in embedded browsers. */
-  }
-}
 export type BoardStyle = { board: number; pieces: number }
 export type Props = BoardStyle & {
   game: Chess | XGame
@@ -212,15 +187,32 @@ export function Toolbar({
 }) {
   return (
     <div className="tools row">
-      <button onClick={flip}>
+      <button
+        onClick={() => {
+          sound('flip')
+          flip()
+        }}
+      >
         <FlipVertical2 />
         {tr('翻转', 'Flip')}
       </button>
-      <button disabled={!undo} onClick={undo}>
+      <button
+        disabled={!undo}
+        onClick={() => {
+          sound('undo')
+          undo?.()
+        }}
+      >
         <RotateCcw />
         {tr('悔棋', 'Undo')}
       </button>
-      <button disabled={!hint} onClick={hint}>
+      <button
+        disabled={!hint}
+        onClick={() => {
+          sound('hint')
+          hint?.()
+        }}
+      >
         <Lightbulb />
         {tr('提示', 'Hint')}
       </button>

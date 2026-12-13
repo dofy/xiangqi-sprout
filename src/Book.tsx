@@ -1,3 +1,5 @@
+import { moveEffect } from './effects'
+import { sound } from './audio'
 import { Slider } from './ui/Slider'
 import { useNotice } from './useNotice'
 import { translate } from './content.ts'
@@ -27,7 +29,7 @@ import { maxPlies, type RecordLine } from './xiangqiScore'
 import { xiang } from './variant'
 import { chapters, replay, startFen } from './course'
 import { XGame, moveNumber } from './xgame'
-import { Board, sound, color } from './Board'
+import { Board, color } from './Board'
 import { uid } from './model'
 import { stamp } from './Match'
 
@@ -185,8 +187,6 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
   const {
     profile: { data: d },
     reverse,
-    volume,
-    muted,
   } = useStore()
   const key = slug(s.id),
     progress = d.study[key]
@@ -215,7 +215,7 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
     edit({ study })
     tell()
     if (ply === n) setAuto(false)
-    sound(muted ? 0 : volume, ply === n ? 'win' : 'move')
+    if (ply !== i) sound(ply < i ? 'undo' : guess && ply === n ? 'win' : 'move')
   }
   useEffect(() => {
     if (!auto || i === n) return
@@ -241,7 +241,10 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
             flipped={flip}
             game={game}
             disabled={!guess || i === n}
-            onInvalid={() => tell(() => tr('这一步不符合走棋规则。', 'That move is illegal.'))}
+            onInvalid={() => {
+              sound('wrong')
+              tell(() => tr('这一步不符合走棋规则。', 'That move is illegal.'))
+            }}
             onMove={(san) => {
               if (s.moves[i] === san) {
                 step(i + 1)
@@ -253,7 +256,7 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
                     'That is legal, but the player chose another move. Try again or reveal it.',
                   ),
                 )
-                sound(muted ? 0 : volume, 'wrong')
+                sound('wrong')
               }
             }}
           />
@@ -284,7 +287,13 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
             <button aria-label={tr('终局', 'End')} disabled={i === n} onClick={() => step(n)}>
               <ChevronsRight />
             </button>
-            <button aria-label={tr('翻转', 'Flip')} onClick={() => setFlip(!flip)}>
+            <button
+              aria-label={tr('翻转', 'Flip')}
+              onClick={() => {
+                sound('flip')
+                setFlip(!flip)
+              }}
+            >
               <FlipVertical2 />
             </button>
           </div>
@@ -364,7 +373,7 @@ function Replay({ score: s, explore }: { score: Score; explore: (fen: string) =>
 }
 
 function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () => void }) {
-  const { profile, reverse, volume, muted } = useStore()
+  const { profile, reverse } = useStore()
   const [flip, setFlip] = useState(reverse)
   const [moves, setMoves] = useState<string[]>([])
   const [message, tell] = useNotice()
@@ -377,6 +386,7 @@ function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () =
   const fullmove = Number(fen.split(' ')[5]) || 1
   const stop = game.isCheckmate() || game.isStalemate() || moves.length >= maxPlies
   function undo(n: number) {
+    sound('undo')
     setMoves(moves.slice(0, n))
     tell()
   }
@@ -398,15 +408,23 @@ function Explore({ fen, save, back }: { fen: string; save: SaveLine; back?: () =
             {...profile.data}
             flipped={flip}
             disabled={stop}
-            onInvalid={() => tell(() => tr('请按规则走棋。', 'Choose a legal move.'))}
+            onInvalid={() => {
+              sound('wrong')
+              tell(() => tr('请按规则走棋。', 'Choose a legal move.'))
+            }}
             onMove={(move) => {
               setMoves([...moves, move])
               tell()
-              sound(muted ? 0 : volume, 'move')
+              sound(moveEffect(game, move))
             }}
           />
           <div className="tools">
-            <button onClick={() => setFlip(!flip)}>
+            <button
+              onClick={() => {
+                sound('flip')
+                setFlip(!flip)
+              }}
+            >
               <FlipVertical2 />
               {tr('翻转', 'Flip')}
             </button>

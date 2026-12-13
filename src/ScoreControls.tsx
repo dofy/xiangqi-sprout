@@ -61,17 +61,17 @@ export function ScoreExport({
   meta?: Parameters<typeof writeXiangqi>[3]
   className?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [snapshot, setSnapshot] = useState<Parameters<typeof ExportOptions>[0]>()
   const label = tr('导出棋谱', 'Export game')
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)}>
+      <button className={className} onClick={() => setSnapshot({ record, position, meta })}>
         <Download />
         {label}
       </button>
-      {open && (
-        <ActionDialog title={label} close={() => setOpen(false)}>
-          <ExportOptions record={record} position={position} meta={meta} />
+      {snapshot && (
+        <ActionDialog title={label} close={() => setSnapshot(undefined)}>
+          <ExportOptions {...snapshot} />
         </ActionDialog>
       )}
     </>
