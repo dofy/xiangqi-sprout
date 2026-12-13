@@ -875,18 +875,6 @@ dialog::backdrop {
 .modal .spread > button:has(.avatar) {
   padding: 3px;
 }
-.upload {
-  cursor: pointer;
-  position: relative;
-  font-weight: 600;
-}
-.upload input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  cursor: pointer;
-}
 .sample,
 .skin {
   flex-direction: column;

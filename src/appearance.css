@@ -267,8 +267,7 @@ html:lang(en) .grid .chapter {
 .reverse-control input:checked + span:after {
   transform: translateX(18px);
 }
-.reverse-control input:focus-visible + span,
-.upload:focus-within {
+.reverse-control input:focus-visible + span {
   outline: 3px solid var(--primary);
   outline-offset: 3px;
 }
@@ -387,19 +386,29 @@ input.sprout-slider::-moz-range-thumb {
   padding: 10px 12px;
 }
 .backup-toggle {
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding: 14px 0 4px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.backup-toggle[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 .backup-toggle[aria-expanded='true'] .push {
   transform: rotate(180deg);
 }
-.backup-content .spread {
-  flex-wrap: wrap;
+.backup-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+  gap: 10px;
+}
+.backup-actions button {
+  min-height: 46px;
+  border: 1px solid var(--line);
+}
+.backup-actions button svg {
+  color: var(--primary);
 }
 .backup-content .link {
   overflow-wrap: anywhere;
-}
-.backup-content .upload {
-  padding: 8px;
 }

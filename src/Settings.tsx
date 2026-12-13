@@ -62,6 +62,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   const [busy, wait] = useState(false)
   const [error, feedback] = useState('')
   const [backups, toggleBackups] = useState(false)
+  const backupFile = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
@@ -355,32 +356,34 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
             </button>
             {backups && (
               <div className="stack backup-content">
-                <div className="row spread">
+                <div className="backup-actions">
                   <button onClick={() => download('chess-sprout.json', JSON.stringify(d))}>
                     <Download />
                     {tr('导出备份', 'Export backup')}
                   </button>
-                  <label className="row upload">
+                  <button type="button" disabled={busy} onClick={() => backupFile.current?.click()}>
                     <FileUp />
                     {tr('导入备份', 'Import backup')}
-                    <input
-                      type="file"
-                      accept=".json"
-                      disabled={busy}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        e.target.value = ''
-                        if (file)
-                          void task(async () => {
-                            if (file.size > 3000000) throw Error(tr('文件过大', 'File too large'))
-                            const data = JSON.parse(await file.text())
-                            importData(data, profile.id)
-                            location.hash = 'home'
-                            close()
-                          })
-                      }}
-                    />
-                  </label>
+                  </button>
+                  <input
+                    hidden
+                    ref={backupFile}
+                    type="file"
+                    accept=".json"
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      e.target.value = ''
+                      if (file)
+                        void task(async () => {
+                          if (file.size > 3000000) throw Error(tr('文件过大', 'File too large'))
+                          const data = JSON.parse(await file.text())
+                          importData(data, profile.id)
+                          location.hash = 'home'
+                          close()
+                        })
+                    }}
+                  />
                 </div>
                 <small>
                   {tr(
