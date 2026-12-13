@@ -44,7 +44,7 @@ export function Book({ id }: { id?: string }) {
     title: l.title,
     intro: l.text,
     moves: l.line,
-    notes: Object.fromEntries(l.notes!.map((n, i) => [2 * i + 1, n])),
+    notes: Object.fromEntries(l.notes!.map((n, i) => [Math.min(2 * i + 2, l.line.length), n])),
   }))
   const selected = [...books, ...own, ...opening].find((b) => b.id === id)
   function load() {
@@ -93,7 +93,12 @@ export function Book({ id }: { id?: string }) {
     <main className="wrap">
       <div className="intro">
         <h1>棋谱研习</h1>
-        <p>先看几步，停在关键局面，猜猜接下来会怎么走。</p>
+        <p>
+          先看几步，停在关键局面，猜猜接下来会怎么走。{' '}
+          <a className="link" href={xiang ? '#lesson/x-read' : '#lesson/notation'}>
+            先学读谱 →
+          </a>
+        </p>
         <button className="secondary" onClick={() => show(!input)}>
           <Download />
           {input ? '收起' : xiang ? '粘贴中文棋谱' : '导入 PGN'}
