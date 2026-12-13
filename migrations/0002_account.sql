@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS sessions (
+  sid TEXT NOT NULL PRIMARY KEY,
+  client TEXT NOT NULL,
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  name TEXT NOT NULL,
+  expires INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS links (
+  id TEXT NOT NULL PRIMARY KEY,
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  digest TEXT NOT NULL UNIQUE REFERENCES saves(digest) ON DELETE CASCADE
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS links_by_owner ON links(issuer,subject);

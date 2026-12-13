@@ -1,0 +1,63 @@
+{
+  "name": "xiangqi-sprout",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "observability": {
+    "enabled": false,
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chess-sprout",
+      "database_id": "REPLACE_D1_ID"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "ACCESS_LIMIT",
+      "namespace_id": "721041",
+      "simple": {
+        "limit": 90,
+        "period": 60
+      }
+    },
+    {
+      "name": "CREATE_LIMIT",
+      "namespace_id": "721042",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "ChessRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChessRoom"]
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "xiangqi.yahaha.net",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true
+}

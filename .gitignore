@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+.env*
+.wrangler/
+.cloudflare/
+output/
+.playwright-cli/
+.dev.vars*
+wrangler.json
+worker-configuration.d.ts
+public/engine/
+node_modules
