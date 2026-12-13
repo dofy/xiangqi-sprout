@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 test('worker login, PKCE, signed identity, single account sync and logout', async (t) => {
   const db = new DatabaseSync(':memory:')
-  for (const f of ['0001_saves', '0002_account', '0003_oidc_transactions'])
+  for (const f of ['0001_saves', '0002_account', '0003_oidc_transactions', '0004_session_identity'])
     db.exec(readFileSync('migrations/' + f + '.sql', 'utf8'))
   const profiles = new Map<string, { name: string; avatar: number }>()
   const env = {
@@ -30,7 +30,6 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
       prepare(s: string) {
         const stmt = db.prepare(s)
         return {
-          all: () => ({ results: stmt.all() }),
           bind(...args: any[]) {
             return {
               run: () => ({ meta: stmt.run(...args) }),
@@ -202,7 +201,10 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
   assert.equal((await get()).rev, 2)
   assert.equal((await get()).name, 'Shared display')
   assert.deepEqual(JSON.parse(String(db.prepare('SELECT payload FROM saves').get()!.payload)), progress)
-  assert.equal(db.prepare('SELECT name FROM sessions').get()!.name, '')
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('sessions') WHERE name='name'").get()!.n,
+    0,
+  )
   for (const path of ['bind', 'unbind']) {
     assert.equal(
       (
@@ -242,4 +244,26 @@ test('worker login, PKCE, signed identity, single account sync and logout', asyn
   )
   assert.equal((await get()).logged, false)
   assert.equal((await save('GET', id)).status, 401)
+})
+
+test('the profile migration keeps existing sessions and saves intact', (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  for (const f of ['0001_saves', '0002_account', '0003_oidc_transactions'])
+    db.exec(readFileSync('migrations/' + f + '.sql', 'utf8'))
+  db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?,?)').run(
+    'test-session',
+    client,
+    issuer,
+    'subject',
+    'Previous display',
+    123,
+  )
+  db.prepare('INSERT INTO saves(digest,payload,updated) VALUES(?,?,?)').run('archived', '{}', 1)
+  db.exec(readFileSync('migrations/0004_session_identity.sql', 'utf8'))
+  assert.deepEqual(
+    { ...db.prepare('SELECT * FROM sessions').get() },
+    { sid: 'test-session', client, issuer, subject: 'subject', expires: 123 },
+  )
+  assert.equal(db.prepare('SELECT count(*) n FROM saves').get()!.n, 1)
 })

@@ -118,6 +118,8 @@ Check the target account, routes and shared D1 database. Run `npx wrangler deplo
 
 The Worker reads authorization, token, JWKS and UserInfo endpoints from the issuer’s `/.well-known/openid-configuration`. Only the configured production HTTPS host accepts sign-in. Migration `0003_oidc_transactions.sql` stores single-use requests for ten minutes, scoped to browser, client and state. The callback checks the issuer and validates the ID token’s ES256 signature, issuer, audience, timestamps, nonce and applicable authorized party. Accounts use `(iss, sub)`. UserInfo must return the same subject.
 
+Migration `0004_session_identity.sql` removes the obsolete display name from the shared session table. Upgrade both Workers to the compatible profile reader before applying it. Existing game records are upgraded on the next authenticated sync. Older backups keep their original labels.
+
 Each site sets its own seven-day Secure, HttpOnly, SameSite=Lax host cookie. The session table holds digests and no upstream tokens. Tests use temporary P-256 keys, in-memory SQLite and a mock issuer to exercise cancellation, expiry, replay, identity mismatch, concurrent first sign-ins, profile isolation and logout. Use a dedicated test account for live checks across sites and browsers.
 
 </details>

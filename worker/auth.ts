@@ -180,17 +180,17 @@ export async function auth(req: Request, env: Env) {
     const sid = random(),
       ttl = 7 * 86400,
       now = Date.now()
-    // During the shared D1 rollout either worker may see the earlier session schema.
-    const columns = await env.DB.prepare('PRAGMA table_info(sessions)').all<{ name: string }>()
-    const old = columns.results.some((c) => c.name === 'name')
-    const insert = old
-      ? "INSERT INTO sessions(sid,client,issuer,subject,name,expires) VALUES(?,?,?,?,'',?)"
-      : 'INSERT INTO sessions(sid,client,issuer,subject,expires) VALUES(?,?,?,?,?)'
     await env.DB.batch([
       env.DB.prepare(
         'DELETE FROM sessions WHERE sid IN (SELECT sid FROM sessions WHERE expires<? LIMIT 40)',
       ).bind(now),
-      env.DB.prepare(insert).bind(await hash(sid), client, issuer, user.sub, now + ttl * 1000),
+      env.DB.prepare('INSERT INTO sessions(sid,client,issuer,subject,expires) VALUES(?,?,?,?,?)').bind(
+        await hash(sid),
+        client,
+        issuer,
+        user.sub,
+        now + ttl * 1000,
+      ),
     ])
     return redirect('/#account', clear, cookie(sessionCookie, sid, ttl))
   } catch {
