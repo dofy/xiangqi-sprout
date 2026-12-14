@@ -17,6 +17,7 @@ test('the standalone app has correctly sized home screen icons', () => {
 
 test('offline fallback stays scoped to the app and skips private traffic', async () => {
   const origin = 'https://example.test'
+  const shellRequests: RequestCache[] = []
   const listeners: Record<string, (event: unknown) => void> = {}
   runInNewContext(readFileSync('pwa/sw.js', 'utf8'), {
     RELEASE: 'test',
@@ -28,7 +29,8 @@ test('offline fallback stays scoped to the app and skips private traffic', async
         listeners[name] = listener
       },
     },
-    fetch: async () => {
+    fetch: async (_request: Request, options?: RequestInit) => {
+      shellRequests.push(options?.cache ?? 'default')
       throw Error('offline')
     },
     caches: { match: async (path: string) => path },
@@ -44,6 +46,8 @@ test('offline fallback stays scoped to the app and skips private traffic', async
     return result
   }
   assert.equal(await intercept('/'), '/')
+  assert.equal(await intercept('/index.html'), '/')
+  assert.deepEqual(shellRequests, ['reload', 'reload'])
   assert.equal(await intercept('/preferences.js', 'cors'), '/preferences.js')
   for (const path of [
     '/api/me',

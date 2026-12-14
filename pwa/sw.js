@@ -35,8 +35,9 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     if (url.pathname === '/' || url.pathname === '/index.html') {
+      // The HTTP cache can hold the offline shell without Cloudflare's injected analytics script.
       event.respondWith(
-        fetch(request).catch(async (error) => {
+        fetch(request, { cache: 'reload' }).catch(async (error) => {
           const page = await caches.match('/', { cacheName })
           if (!page) throw error
           return page
