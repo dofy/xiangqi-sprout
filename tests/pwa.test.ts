@@ -60,3 +60,17 @@ test('offline fallback stays scoped to the app and skips private traffic', async
   assert.equal(intercept('/preferences.js', 'cors', 'POST'), undefined)
   assert.equal(intercept('/preferences.js?x=1', 'cors'), undefined)
 })
+
+test('the app shell allows Cloudflare to inject only its analytics script alongside local scripts', () => {
+  const headers = readFileSync('public/_headers', 'utf8')
+  const shell = headers.split(/\n(?=\/)/).find((rule) => rule.startsWith('/*\n'))
+  assert.ok(shell)
+  assert.doesNotMatch(shell, /no-transform/i)
+  const policy = shell.match(/Content-Security-Policy: (.+)/i)?.[1].split('; ')
+  assert.ok(policy)
+  const beacon = 'https://static.cloudflareinsights.com/beacon.min.js'
+  assert.ok(policy.includes(`script-src-elem 'self' ${beacon} ${beacon}/`))
+  assert.ok(policy.includes("script-src 'self' 'wasm-unsafe-eval'"))
+  const connections = policy.find((rule) => rule.startsWith('connect-src ')) ?? policy[0]
+  assert.match(connections, /^(connect-src|default-src) 'self'$/)
+})
