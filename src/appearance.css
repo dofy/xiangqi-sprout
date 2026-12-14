@@ -346,44 +346,19 @@ input.sprout-slider::-moz-range-thumb {
   min-width: 0;
 }
 
-.modal .player-card {
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--primary) 6%, transparent);
-  border-radius: 16px;
-  padding: 15px;
-  gap: 12px;
-}
-.modal .player-card .avatar {
-  width: 48px;
-  height: 48px;
-}
 :root[data-color='dark'] .portraits {
   --mark: #10221e;
 }
-.game-count {
-  white-space: nowrap;
-}
-.player-card b {
-  font-size: 18px;
-}
-.modal .player-card .push,
-.account-status > svg,
 .local-note > svg {
   color: var(--primary);
+  margin-top: 3px;
 }
-.account-status,
 .local-note {
   display: flex;
   gap: 12px;
-  align-items: center;
   overflow-wrap: anywhere;
-}
-.local-note {
   align-items: flex-start;
   font-size: 15px;
-}
-.local-note > svg {
-  margin-top: 3px;
 }
 .modal .sign-in {
   white-space: normal;

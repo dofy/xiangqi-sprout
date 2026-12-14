@@ -251,10 +251,22 @@ export function HeroArt() {
     </svg>
   )
 }
-function Token({ x, y, t, red = false }: { x: number; y: number; t: string; red?: boolean }) {
+function Token({
+  x,
+  y,
+  t,
+  red = false,
+  tilt = red ? 9 : -9,
+}: {
+  x: number
+  y: number
+  t: string
+  red?: boolean
+  tilt?: number
+}) {
   const c = red ? '#b94832' : '#26464c'
   return (
-    <g transform={'translate(' + x + ' ' + y + ') rotate(' + (red ? 9 : -9) + ')'}>
+    <g transform={'translate(' + x + ' ' + y + ') rotate(' + tilt + ')'}>
       <circle cy="6" r="36" fill="#d59850" stroke="#674631" strokeWidth="4" />
       <circle r="36" fill="#ffe4ab" stroke="#674631" strokeWidth="4" />
       <circle r="29" fill="none" stroke={c} strokeWidth="2" />
@@ -264,6 +276,66 @@ function Token({ x, y, t, red = false }: { x: number; y: number; t: string; red?
     </g>
   )
 }
+export function ProfileArt() {
+  return (
+    <svg className="profile-art" viewBox="0 0 152 96" aria-hidden="true">
+      <defs>
+        <pattern id="profile-tiles" width="40" height="40" patternUnits="userSpaceOnUse">
+          <rect width="40" height="40" fill="#fff5ce" />
+          {xiang ? (
+            <path d="M1 1H40V40H1ZM20 1V40M1 20H40" fill="none" stroke="#c08a46" strokeWidth="2" />
+          ) : (
+            <path fill="#64bba2" d="M0 0H20V20H0ZM20 20H40V40H20Z" />
+          )}
+        </pattern>
+      </defs>
+      <path d="M0 96Q25 85 42 61T105 46T166 19V100Z" fill={xiang ? '#ffdf78' : '#98d99f'} opacity=".2" />
+      <path d="M12 101Q46 79 78 79T163 38V102Z" fill={xiang ? '#ffb94c' : '#64bba2'} opacity=".26" />
+      <rect
+        transform="matrix(1 .15 -1 .44 92 48)"
+        rx="6"
+        width="122"
+        height="80"
+        fill="url(#profile-tiles)"
+        stroke={xiang ? '#c08a46' : '#369579'}
+        strokeWidth="3"
+        opacity=".63"
+      />
+      <ellipse cx="91" cy="75" rx="42" ry="6" fill="#1a544f" opacity=".12" />
+      {xiang ? (
+        <>
+          <g transform="translate(108 44) scale(.59)">
+            <Token x={0} y={0} t="将" tilt={11} />
+          </g>
+          <g transform="translate(73 51) scale(.74)">
+            <Token x={0} y={0} t="帅" red tilt={-9} />
+          </g>
+        </>
+      ) : (
+        <>
+          <g transform="translate(85 22) scale(.66) rotate(10 40 70)">
+            <Shape kind="r" ink="#17374a" fill="#314d64" accent="#7bdabc" />
+            <path
+              d="M34 40v3m12-3v3m-8 1q2 4 4 0"
+              stroke="white"
+              strokeWidth="3"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+          <g transform="translate(33 12) scale(.93) rotate(-6 40 70)">
+            <Shape kind="n" />
+          </g>
+        </>
+      )}
+      <Spark x={37} y={34} s={0.65} c="#ffb94c" />
+      <Spark x={96} y={17} s={0.55} c="#ffb94c" />
+      <Spark x={133} y={24} s={0.55} c="#fff" />
+      <Spark x={36} y={65} s={0.45} c="#fff" />
+    </svg>
+  )
+}
+
 export const colors = [
   '#249f73',
   '#498ad7',

@@ -130,9 +130,9 @@ A Cloudflare Durable Object stores the game, player profiles and room-specific s
 
 ### One player, automatic sync
 
-New guests get a random avatar, background and matching nickname. Tap your avatar and choose **Edit player**. Changing the avatar updates the name, for example from **Clever Fox** to **Clever Penguin**. Type your own name to keep it across avatar changes. The dice beside the name choose a new adjective and reconnect the name to your avatar. Background colors are independent. Select **Save** to keep your choices on this device.
+New guests get a random avatar, background and matching nickname. Tap your avatar and choose **Edit profile**. Changing the avatar updates the name, for example from **Clever Fox** to **Clever Penguin**. Type your own name to keep it across avatar changes. The dice beside the name choose a new adjective and reconnect the name to your avatar. Background colors are independent. Select **Save** to keep your choices on this device.
 
-After sign-in, choose **Edit name and avatar in Yahaha Accounts**. Save your changes in [Yahaha Accounts](https://auth.yahaha.net/) and return to either chess tab. The display name and avatar refresh without another sign-in. Your sign-in username stays separate.
+After sign-in, choose **Edit profile** to change your name and avatar. Save your changes in [Yahaha Accounts](https://auth.yahaha.net/) and return to either chess tab. The display name and avatar refresh without another sign-in. Your sign-in username stays separate.
 
 | When | What happens |
 | --- | --- |
@@ -152,7 +152,7 @@ Only a guest profile you explicitly saved can replace untouched registration def
 | Language, move notation and appearance | Per site in this browser, read before first paint from localStorage. |
 | Sound, mute and orientation | Per site in the encrypted browser snapshot. |
 
-**Automatic merge.** Each device contributes its guest activity at sign-in. An untouched device keeps your cloud settings. A changed record uploads after 650 ms of inactivity. The app checks for changes when opened, refocused or reconnected. Use the refresh icon in **My profile** to retry. Completed lessons survive concurrent edits. Error counts keep the larger value. Different continuations of one game are saved separately.
+**Automatic merge.** Each device contributes its guest activity at sign-in. An untouched device keeps your cloud settings. A changed record uploads after 650 ms of inactivity. The app checks for changes when opened, refocused or reconnected. If a sync fails, open **My profile** and select **Retry**. Completed lessons survive concurrent edits. Error counts keep the larger value. Different continuations of one game are saved separately.
 
 **Local privacy.** IndexedDB holds an AES-256-GCM snapshot and a non-extractable Web Crypto key scoped to this browser and origin. Each write uses a new random IV. The snapshot includes queued changes. Expired sessions park those changes for the same account only. A storage failure shows a warning without falling back to plaintext. Encryption cannot protect against scripts already running on this origin or a person using an unlocked browser.
 

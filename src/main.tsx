@@ -153,7 +153,9 @@ function App() {
       {warning && <div className="warn wrap">{warning}</div>}
       {status && !syncing && (
         <button className="warn wrap" onClick={() => page('users')}>
-          {status} {tr('· 查看同步', '· View sync')}
+          {status.title}
+          {tr('，', '. ')}
+          {status.detail} {tr('· 查看同步', '· View sync')}
         </button>
       )}
       <div key={profile.id + path}>

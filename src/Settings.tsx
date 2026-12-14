@@ -15,7 +15,9 @@ import {
   Monitor,
   Sun,
   Moon,
+  CloudAlert,
   CloudCheck,
+  CloudUpload,
   HardDrive,
   ArrowLeft,
   LogIn,
@@ -31,15 +33,84 @@ import { useStore, edit, setState, flushLocal, sync, logout, resetGuest } from '
 import { palettes, skins } from './Board'
 import { xiang } from './variant'
 import { Disc } from './XBoard'
-import { Piece } from './Art'
+import { Piece, ProfileArt } from './Art'
+import type { Save } from './model'
 import { lessons } from './course'
 import { avatars, avatarOptions, avatarColors, portrait } from './avatars.ts'
+import './profile.css'
 
 const svgUrl = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(svg)
 const image = (i: number, color = 0) => svgUrl(portrait(i, color) ?? portrait()!)
 
 export function Avatar({ i, color }: { i: number; color?: number }) {
   return <img className="avatar" alt="" src={image(i, color)} />
+}
+
+function PlayerSummary({ data, onEdit }: { data: Save; onEdit?: () => void }) {
+  const completed = lessons.filter((lesson) => data.study[lesson.id]?.done).length
+  const games = data.games.filter((game) => !!game.x === xiang).length
+  const className = xiang ? 'player-card xiangqi' : 'player-card'
+  const card = (
+    <>
+      <Avatar i={data.avatar} color={data.avatarColor} />
+      <span className="player-identity">
+        <strong title={data.name}>{data.name}</strong>
+        <span className="player-edit">
+          {tr('编辑昵称和头像', 'Edit profile')}
+          {onEdit ? <Pencil aria-hidden="true" /> : <ExternalLink aria-hidden="true" />}
+        </span>
+      </span>
+      <ProfileArt />
+    </>
+  )
+  return (
+    <div>
+      {onEdit ? (
+        <button className={className} onClick={onEdit}>
+          {card}
+        </button>
+      ) : (
+        <a
+          className={className}
+          href="https://auth.yahaha.net/"
+          target="_blank"
+          rel="noreferrer"
+          aria-label={tr('在 Yahaha 账号中心编辑昵称和头像', 'Edit profile in Yahaha Accounts')}
+        >
+          {card}
+        </a>
+      )}
+      <dl className="profile-stats">
+        <div>
+          <dt>{tr('课程进度', 'Lessons')}</dt>
+          <dd>
+            <span className="track" aria-hidden="true">
+              <i style={{ width: (completed / lessons.length) * 100 + '%' }} />
+            </span>
+            <b>{completed}</b>
+            <span>/</span>
+            <span>{lessons.length}</span>
+            {!inEnglish() && <span>课</span>}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {inEnglish() ? (
+              'Games'
+            ) : (
+              <>
+                <span>累计</span>对局
+              </>
+            )}
+          </dt>
+          <dd>
+            <b>{games}</b>
+            {!inEnglish() && <span>局</span>}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  )
 }
 
 function AvatarChoices({
@@ -104,8 +175,9 @@ function AvatarChoices({
 export function Settings({ type, close }: { type: string; close: () => void }) {
   const { profile, volume, muted, reverse, status, syncing, account, warning } = useStore()
   const d = profile.data
-  const gameCount = d.games.filter((g) => !!g.x === xiang).length
   const [mode, page] = useState(type)
+  const SyncIcon = status ? CloudAlert : syncing || profile.pending?.length ? CloudUpload : CloudCheck
+  const showProfile = mode !== 'style' && (mode !== 'edit' || !!account)
   const [name, setName] = useState(d.name)
   const [linked, setLinked] = useState(false)
   const [avatar, choose] = useState(d.avatar)
@@ -120,22 +192,14 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
-  const player = (
-    <>
-      {' '}
-      <Avatar i={d.avatar} color={d.avatarColor} />
-      <span>
-        <b>{d.name}</b>
-        <small>
-          {lessons.filter((l) => d.study[l.id]?.done).length} / {lessons.length} {tr('课', 'lessons')} ·{' '}
-          <span className="game-count">
-            {gameCount} {tr('局', gameCount === 1 ? 'game' : 'games')}
-          </span>
-        </small>
-      </span>
-      {account ? <ExternalLink className="push" /> : <Pencil className="push" />}
-    </>
-  )
+  function editGuest() {
+    setName(d.name)
+    setLinked(d.profileMode === 'linked' || d.profileMode === 'default')
+    choose(d.avatar)
+    setAvatarColor(d.avatarColor ?? 0)
+    page('edit')
+    feedback('')
+  }
   function back() {
     page('users')
     feedback('')
@@ -160,6 +224,7 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
   }
   return (
     <dialog
+      className={showProfile ? 'profile-dialog' : undefined}
       ref={dialog}
       aria-labelledby="settings-heading"
       onCancel={close}
@@ -172,11 +237,11 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
           <h2 id="settings-heading">
             {mode === 'style'
               ? tr('外观与声音', 'Appearance & sound')
-              : mode === 'edit'
+              : !showProfile
                 ? tr('编辑棋手', 'Edit player')
                 : tr('我的棋手', 'My profile')}
           </h2>
-          <button aria-label={tr('关闭', 'Close')} onClick={close}>
+          <button className="settings-close" aria-label={tr('关闭', 'Close')} onClick={close}>
             <X />
           </button>
         </div>
@@ -303,66 +368,58 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
               )}
             </small>
           </>
-        ) : mode !== 'edit' || account ? (
+        ) : showProfile ? (
           <>
-            {account ? (
-              <a
-                className="item player-card"
-                href="https://auth.yahaha.net/"
-                target="_blank"
-                rel="noreferrer"
-                aria-label={tr(
-                  '在 Yahaha 账号中心编辑昵称和头像',
-                  'Edit name and avatar in Yahaha Accounts',
-                )}
-              >
-                {player}
-              </a>
-            ) : (
-              <button
-                className="item player-card"
-                aria-label={tr('编辑棋手', 'Edit player')}
-                onClick={() => {
-                  setName(d.name)
-                  setLinked(d.profileMode === 'linked' || d.profileMode === 'default')
-                  choose(d.avatar)
-                  setAvatarColor(d.avatarColor ?? 0)
-                  page('edit')
-                  feedback('')
-                }}
-              >
-                {player}
-              </button>
-            )}
+            <PlayerSummary data={d} onEdit={account ? undefined : editGuest} />
             {account ? (
               <>
-                <div className="account-status">
-                  <CloudCheck aria-hidden="true" />
-                  <span>
-                    <b>{tr('Yahaha 账号', 'Yahaha account')}</b>
-                    <small role="status">
-                      {status ||
+                <div className="row spread profile-account">
+                  <div>
+                    <strong>{tr('Yahaha 账号', 'Yahaha account')}</strong>
+                    <span role="status" className={status ? 'sync-error' : undefined}>
+                      <SyncIcon aria-hidden="true" />
+                      {status?.title ||
                         (syncing
                           ? tr('正在同步…', 'Syncing…')
                           : profile.pending?.length
                             ? tr('等待上传', 'Waiting to upload')
-                            : tr('已同步至 Yahaha', 'Synced with Yahaha'))}
-                    </small>
-                  </span>
+                            : tr('已自动同步', 'Auto-synced'))}
+                    </span>
+                  </div>
                   <button
-                    className="push"
-                    aria-label={tr('立即同步', 'Sync now')}
-                    title={tr('立即同步', 'Sync now')}
+                    className="profile-logout"
+                    aria-label={tr('退出本站账号', 'Sign out of this site')}
                     disabled={busy || syncing}
-                    onClick={() => void sync()}
+                    onClick={() =>
+                      void task(async () => {
+                        await logout()
+                        location.hash = 'home'
+                        close()
+                      })
+                    }
                   >
-                    <RefreshCw />
+                    <LogOut aria-hidden="true" />
+                    {tr('退出本站账号', 'Sign out')}
                   </button>
                 </div>
-                <a className="link" href="https://auth.yahaha.net/" target="_blank" rel="noreferrer">
-                  {tr('在账号中心编辑昵称和头像', 'Edit name and avatar in Yahaha Accounts')}{' '}
-                  <ExternalLink />
-                </a>
+                {status && (
+                  <div className="row spread profile-retry">
+                    <span>{status.detail}</span>
+                    <button disabled={busy || syncing} onClick={() => void sync()}>
+                      <RefreshCw aria-hidden="true" />
+                      {tr('重试', 'Retry')}
+                    </button>
+                  </div>
+                )}
+                <small className="profile-note">
+                  {tr('退出后，本机将切换到空白游客档案。', 'Signing out starts a fresh guest profile.')}
+                  <span>
+                    {tr(
+                      '使用公共设备时，请同时退出账号中心。',
+                      'On a shared device, also sign out of Yahaha Accounts.',
+                    )}
+                  </span>
+                </small>
               </>
             ) : (
               <>
@@ -412,47 +469,21 @@ export function Settings({ type, close }: { type: string; close: () => void }) {
                   <LogIn />
                   {tr('使用 Yahaha 登录或注册', 'Sign in with Yahaha')}
                 </a>
-              </>
-            )}
-            {!account && (
-              <ConfirmButton
-                className="danger"
-                label={tr('清空本机进度', 'Clear local progress')}
-                message={tr(
-                  '清空本机棋手、进度和棋局？此操作无法撤销。',
-                  'Clear your local player, progress and games? This cannot be undone.',
-                )}
-                onConfirm={() => {
-                  resetGuest()
-                  location.hash = 'home'
-                  close()
-                }}
-              >
-                <Trash2 />
-              </ConfirmButton>
-            )}
-            {account && (
-              <>
-                <button
-                  className="secondary"
-                  disabled={busy || syncing}
-                  onClick={() =>
-                    void task(async () => {
-                      await logout()
-                      location.hash = 'home'
-                      close()
-                    })
-                  }
-                >
-                  <LogOut />
-                  {tr('退出本站账号', 'Sign out of this site')}
-                </button>
-                <small>
-                  {tr(
-                    '退出后，本机将切换到空白游客档案。使用公共设备时，请同时退出账号中心。',
-                    'Signing out starts a fresh guest profile. On a shared device, also sign out of Yahaha Accounts.',
+                <ConfirmButton
+                  className="danger"
+                  label={tr('清空本机进度', 'Clear local progress')}
+                  message={tr(
+                    '清空本机棋手、进度和棋局？此操作无法撤销。',
+                    'Clear your local player, progress and games? This cannot be undone.',
                   )}
-                </small>
+                  onConfirm={() => {
+                    resetGuest()
+                    location.hash = 'home'
+                    close()
+                  }}
+                >
+                  <Trash2 />
+                </ConfirmButton>
               </>
             )}
           </>

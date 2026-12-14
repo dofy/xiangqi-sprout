@@ -21,7 +21,8 @@ type Account = {
   avatar: number
   avatarColor?: number
 }
-type State = Local & { account?: Account; warning: string; status: string; syncing: boolean }
+type SyncNotice = { title: string; detail: string }
+type State = Local & { account?: Account; warning: string; status: SyncNotice | null; syncing: boolean }
 let vault: Vault | undefined
 let lastWrite = Promise.resolve()
 export async function flushLocal() {
@@ -47,7 +48,7 @@ let state: State = {
   muted: false,
   reverse: false,
   warning: '',
-  status: '',
+  status: null,
   syncing: false,
 }
 setSoundLevel(state.volume)
@@ -174,7 +175,7 @@ function detach() {
     // Park the queue with the local snapshot in one encrypted write.
     patch({ parked: { ...state.parked, [profile.key]: profile } })
   }
-  patch({ account: undefined, status: '' })
+  patch({ account: undefined, status: null })
   if (profile.key) select(guest())
 }
 function samePlayer(p: Profile) {
@@ -288,7 +289,7 @@ async function upload() {
 
 let running: Promise<void> | undefined
 async function run(check: boolean) {
-  patch({ syncing: true, status: '' })
+  patch({ syncing: true, status: null })
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -305,11 +306,18 @@ async function run(check: boolean) {
     if (state.profile.key || code === 401 || location.hash === '#account')
       patch({
         status:
-          code === 413
-            ? tr('本次同步内容过大，上传未完成。', 'Sync batch too large. Upload incomplete.')
-            : code === 401
-              ? tr('登录已过期，请重新登录。', 'Session expired. Please sign in again.')
-              : tr('同步未完成，进度已留在本机。', 'Sync pending. Progress stays on this device.'),
+          code === 401
+            ? {
+                title: tr('登录已过期', 'Session expired'),
+                detail: tr('请重新登录。', 'Please sign in again.'),
+              }
+            : {
+                title: tr('同步未完成', 'Sync incomplete'),
+                detail:
+                  code === 413
+                    ? tr('本次同步内容过大，上传未完成。', 'Sync batch too large. Upload incomplete.')
+                    : state.warning || tr('进度已保存在本机', 'Progress saved on this device'),
+              },
       })
   } finally {
     patch({ syncing: false })
